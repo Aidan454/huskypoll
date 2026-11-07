@@ -5,6 +5,7 @@ One connection per open page: /ws/courses/{course_id}. Messages are JSON:
   {"type": "poll_opened",  "poll": {...}}          everyone in the course
   {"type": "poll_closed",  "poll_id": 7}           everyone in the course
   {"type": "results",      "results": {...}}       instructors (students too if show_results)
+  {"type": "results_hidden", "poll_id": 7}         everyone in the course
 
 Everything lives in this one process, which matches the deployment plan
 (one backend container with SQLite). Request handlers run in worker

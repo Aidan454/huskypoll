@@ -180,7 +180,8 @@ def test_full_lecture_flow(lecture):
     assert res["responses"] == 2 and {o["option_id"]: o["votes"] for o in res["options"]} == {wrong: 1, right: 1}
     assert ann.get(f"/polls/{poll['id']}/results").status_code == 403
     prof.patch(f"/polls/{poll['id']}", json={"show_results": True})
-    assert ann.get(f"/polls/{poll['id']}/results").status_code == 200
+    shared = ann.get(f"/polls/{poll['id']}/results").json()
+    assert {o["option_id"]: o["is_correct"] for o in shared["options"]} == {wrong: False, right: True}
     assert len(prof.get(f"/polls/{poll['id']}/responses").json()) == 2
 
     # Close; late answers refused; history reveals answer and mark
@@ -370,6 +371,17 @@ def test_websocket_live_updates(lecture):
         ann.post(f"/polls/{poll['id']}/responses", json={"option_ids": [q["options"][1]["id"]]})
         msg = prof_ws.receive_json()
         assert msg["type"] == "results" and msg["results"]["responses"] == 1
+
+        # Showing results sends the answer key to students; hiding it tells them to stop.
+        prof.patch(f"/polls/{poll['id']}", json={"show_results": True})
+        for ws in (prof_ws, ann_ws):
+            msg = ws.receive_json()
+            assert msg["type"] == "results"
+            assert any(o["is_correct"] for o in msg["results"]["options"])
+        prof.patch(f"/polls/{poll['id']}", json={"show_results": False})
+        for ws in (prof_ws, ann_ws):
+            assert ws.receive_json() == {"type": "results_hidden", "poll_id": poll["id"]}
+        assert prof_ws.receive_json()["type"] == "results"  # instructors still get live counts
 
         prof.post(f"/polls/{poll['id']}/close")
         assert prof_ws.receive_json() == {"type": "poll_closed", "poll_id": poll["id"]}

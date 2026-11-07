@@ -152,7 +152,7 @@ export function OpenFromBank({ course, sessions, onOpened, onCancel, initialSess
       <SessionSelect sessions={sessions} value={sessionId} onChange={setSessionId} />
       <label className="check">
         <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />
-        Show live results to students
+        Show results
       </label>
       <ErrorBox error={error} />
       <div className="form-actions">
@@ -191,7 +191,7 @@ export function QuickPoll({ course, sessions, onOpened, onCancel, initialSession
           <SessionSelect sessions={sessions} value={sessionId} onChange={setSessionId} />
           <label className="check" style={{ marginBottom: 8 }}>
             <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />
-            Show live results to students
+            Show results
           </label>
         </>
       }

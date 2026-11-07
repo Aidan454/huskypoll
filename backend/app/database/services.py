@@ -920,7 +920,8 @@ def poll_results(db: Session, poll: Poll) -> dict:
             .where(Response.poll_id == poll.id)
             .group_by(ResponseChoice.option_id)
         ).all())
-        result["options"] = [{"option_id": o.id, "position": o.position, "votes": votes.get(o.id, 0)}
+        result["options"] = [{"option_id": o.id, "position": o.position, "votes": votes.get(o.id, 0),
+                              "is_correct": o.is_correct}
                              for o in q.options]
     else:
         col = Response.numeric_answer if q.type == "numeric" else func.lower(Response.text_answer)

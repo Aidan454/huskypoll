@@ -747,6 +747,10 @@ textarea {
   border-color: var(--green);
   background: var(--green-soft);
 }
+.choice.incorrect {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
 .choice input {
   display: none;
 }
@@ -768,6 +772,10 @@ textarea {
 }
 .choice.correct .letter {
   background: var(--green);
+  color: #fff;
+}
+.choice.incorrect .letter {
+  background: var(--red);
   color: #fff;
 }
 .bars {
@@ -952,6 +960,7 @@ textarea {
 [data-theme='dark'] .btn-solid-danger,
 [data-theme='dark'] .choice.selected .letter,
 [data-theme='dark'] .choice.correct .letter,
+[data-theme='dark'] .choice.incorrect .letter,
 [data-theme='dark'] .avatar { color: #101722; }
 
 .image-dropzone {

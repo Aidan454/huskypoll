@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnswerForm, AnswerKey, Mark, QuestionBody, ResultsView } from '../../components/PollParts.jsx'
+import { AnswerForm, AnswerKey, Mark, QuestionBody } from '../../components/PollParts.jsx'
 import { Loaded } from '../../components/ui.jsx'
 import { answerText, formatDate, pct, points, snippet } from '../../format.js'
 import { useApi } from '../../hooks.js'
@@ -92,6 +92,13 @@ export default function StudentCourse({ course }) {
           setVersion((v) => v + 1)
         } else if (msg.type === 'results') {
           setResults((r) => ({ ...r, [msg.results.poll_id]: msg.results }))
+        } else if (msg.type === 'results_hidden') {
+          setResults((r) => {
+            const next = { ...r }
+            delete next[msg.poll_id]
+            return next
+          })
+          reloadOpen()
         }
       }),
     [course.id, reloadOpen, reloadHistory],
@@ -112,13 +119,7 @@ export default function StudentCourse({ course }) {
                   <h2>Live poll</h2>
                   <span className="badge badge-open">● Open</span>
                 </div>
-                <AnswerForm key={p.id} poll={p} onSaved={() => reloadHistory()} />
-                {p.show_results && results[p.id] && (
-                  <div style={{ marginTop: 20 }}>
-                    <h3>Class results</h3>
-                    <ResultsView question={p.question} results={results[p.id]} revealCorrect={false} />
-                  </div>
-                )}
+                <AnswerForm key={p.id} poll={p} results={results[p.id]} onSaved={() => reloadHistory()} />
               </div>
             ))
           )

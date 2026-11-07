@@ -109,7 +109,7 @@ function InstructorPoll({ poll, setPoll, reloadPoll }) {
             </div>
             <div className="row">
               <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={sharing}>
-                {poll.show_results ? 'Hide results from students' : 'Show results to students'}
+                {poll.show_results ? 'Hide results' : 'Show results'}
               </button>
               {open && (
                 <button type="button" className="btn btn-sm btn-solid-danger" onClick={() => close()} disabled={closing}>
@@ -132,11 +132,15 @@ function InstructorPoll({ poll, setPoll, reloadPoll }) {
           <ErrorBox error={shareError || closeError || reopenError} />
           <QuestionBody question={q} />
           <h3 style={{ marginTop: 8 }}>Results</h3>
-          {results.error ? <ErrorBox error={results.error} /> : <ResultsView question={q} results={r} />}
+          {results.error ? (
+            <ErrorBox error={results.error} />
+          ) : (
+            <ResultsView question={q} results={r} revealCorrect={poll.show_results} />
+          )}
           {!open && (
             <div style={{ marginTop: 16 }}>
               {notice && <div className="alert alert-success">{notice}</div>}
-              <AnswerKey question={q} />
+              {(poll.status === 'draft' || poll.show_results) && <AnswerKey question={q} />}
               <button type="button" className="btn btn-sm" onClick={() => setEditingKey(true)}>
                 Edit answer key / explanation
               </button>
@@ -200,6 +204,7 @@ function InstructorPoll({ poll, setPoll, reloadPoll }) {
 
 function StudentPoll({ poll, reloadPoll }) {
   const q = poll.question
+  const [results, setResults] = useState(null)
 
   // The instructor may close or reopen this poll while the student is on the page.
   useEffect(
@@ -207,6 +212,11 @@ function StudentPoll({ poll, reloadPoll }) {
       connectCourse(poll.course_id, (msg) => {
         if ((msg.type === 'poll_closed' && msg.poll_id === poll.id) || (msg.type === 'poll_opened' && msg.poll.id === poll.id))
           reloadPoll()
+        if (msg.type === 'results' && msg.results.poll_id === poll.id) setResults(msg.results)
+        if (msg.type === 'results_hidden' && msg.poll_id === poll.id) {
+          setResults(null)
+          reloadPoll()
+        }
       }),
     [poll.course_id, poll.id, reloadPoll],
   )
@@ -214,7 +224,7 @@ function StudentPoll({ poll, reloadPoll }) {
   if (poll.status === 'open') {
     return (
       <div className="card page-narrow" style={{ margin: '0 auto' }}>
-        <AnswerForm poll={poll} />
+        <AnswerForm poll={poll} results={results} />
       </div>
     )
   }
