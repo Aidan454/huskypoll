@@ -189,13 +189,10 @@ class Course(Base):
     term: Mapped[str] = mapped_column(String(32), nullable=False)  # e.g. "Spring 2027"
     subject: Mapped[str] = mapped_column(String(16), nullable=False)  # e.g. "CSE"
     catalog: Mapped[str] = mapped_column(String(16), nullable=False)  # e.g. "4939W"
-    section: Mapped[str | None] = mapped_column(String(16))
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     join_code: Mapped[str | None] = mapped_column(String(16), unique=True)
-    # Grading: each poll is worth a fixed 1 point for answering plus
-    # points_correct for a correct answer.
+    # Every poll is worth a fixed 1 point for answering.
     points_participation: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
-    points_correct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[dt.datetime] = _created_at()
     archived_at: Mapped[dt.datetime | None] = mapped_column(UTCDateTime)
@@ -207,14 +204,13 @@ class Course(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint("term", "subject", "catalog", "section"),
-        CheckConstraint("points_participation >= 0 AND points_correct >= 0", name="points_nonneg"),
+        UniqueConstraint("term", "subject", "catalog"),
+        CheckConstraint("points_participation >= 0", name="points_nonneg"),
     )
 
     @property
     def code(self) -> str:
-        sec = f"-{self.section}" if self.section else ""
-        return f"{self.subject} {self.catalog}{sec} ({self.term})"
+        return f"{self.subject} {self.catalog} ({self.term})"
 
 
 class CourseInstructor(Base):
@@ -312,6 +308,7 @@ class Question(Base):
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     type: Mapped[str] = mapped_column(String(16), nullable=False)
     body_md: Mapped[str] = mapped_column(Text, nullable=False, default="")  # simple Markdown
+    tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
     body_media_id: Mapped[int | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))
     explanation_md: Mapped[str | None] = mapped_column(Text)
     explanation_media_id: Mapped[int | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))
@@ -356,6 +353,7 @@ class QuestionOption(Base):
     is_correct: Mapped[bool] = mapped_column(_bool("is_correct"), nullable=False, default=False)
 
     question: Mapped[Question] = relationship(back_populates="options")
+    media: Mapped[Media | None] = relationship()
 
     __table_args__ = (
         UniqueConstraint("question_id", "position"),
@@ -409,6 +407,8 @@ class Poll(Base):
     opened_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     opened_at: Mapped[dt.datetime | None] = mapped_column(UTCDateTime)
     closed_at: Mapped[dt.datetime | None] = mapped_column(UTCDateTime)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)  # limit chosen when the poll was created
+    closes_at: Mapped[dt.datetime | None] = mapped_column(UTCDateTime)  # opened_at + duration_seconds
     created_at: Mapped[dt.datetime] = _created_at()
 
     session: Mapped[LectureSession] = relationship(back_populates="polls")
@@ -420,6 +420,9 @@ class Poll(Base):
         CheckConstraint("status = 'draft' OR opened_at IS NOT NULL", name="opened_has_time"),
         CheckConstraint("status <> 'closed' OR closed_at IS NOT NULL", name="closed_has_time"),
         CheckConstraint("closed_at IS NULL OR closed_at >= opened_at", name="close_after_open"),
+        CheckConstraint("duration_seconds IS NULL OR duration_seconds > 0", name="duration_positive"),
+        CheckConstraint("closes_at IS NULL OR opened_at IS NOT NULL", name="closes_needs_open"),
+        Index("ix_polls_open_closes_at", "closes_at", sqlite_where=text("status = 'open'")),
         # Access codes only need to be unique among polls that are open right now,
         # so short codes can be reused.
         Index(
@@ -502,3 +505,29 @@ class EventLog(Base):
 def _create_triggers_and_views(target, connection, **kw) -> None:
     for stmt in DDL_STATEMENTS:
         connection.exec_driver_sql(stmt)
+
+
+class CourseQuestion(Base):
+    """Discussion for one lecture, independent of its polls."""
+    __tablename__ = "course_questions"
+
+    session_id: Mapped[int] = mapped_column(ForeignKey("lecture_sessions.id", ondelete="CASCADE"), index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[dt.datetime] = _created_at()
+    author: Mapped[User | None] = relationship()
+    __table_args__ = (CheckConstraint("length(trim(body)) BETWEEN 1 AND 2000", name="body_length"),)
+
+
+class CourseReply(Base):
+    __tablename__ = "course_replies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("course_questions.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[dt.datetime] = _created_at()
+    author: Mapped[User | None] = relationship()
+    __table_args__ = (CheckConstraint("length(trim(body)) BETWEEN 1 AND 2000", name="body_length"),)

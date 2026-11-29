@@ -35,8 +35,7 @@ export default function CourseLayout() {
       <div className="page-head">
         <div>
           <h1>
-            {c.subject} {c.catalog}
-            {c.section ? `-${c.section}` : ''}: {c.title}
+            {c.subject} {c.catalog}: {c.title}
           </h1>
           <p className="subtitle">
             {c.term} <RoleBadge role={c.my_role} /> {c.archived_at && <span className="badge">Archived</span>}
@@ -44,17 +43,22 @@ export default function CourseLayout() {
         </div>
       </div>
 
-      <nav className="tabs">
-        <NavLink to={base} end>
-          {staff ? 'Polls' : 'Polls & history'}
-        </NavLink>
-        {staff && <NavLink to={`${base}/lectures`}>Lectures</NavLink>}
-        {staff && <NavLink to={`${base}/roster`}>Roster</NavLink>}
+            <nav className={`tabs${staff ? '' : ' tabs-student'}`} aria-label="Course sections">
+        {staff ? (
+          <NavLink to={base} end><span className="tab-icon tab-icon-polls" aria-hidden="true" />Polls</NavLink>
+        ) : (
+          <>
+            <NavLink to={base} end><span className="tab-icon tab-icon-polls" aria-hidden="true" />Polls</NavLink>
+            <NavLink to={`${base}/history`}><span className="tab-icon tab-icon-history" aria-hidden="true" />History</NavLink>
+          </>
+        )}
+        <NavLink to={`${base}/lectures`}><span className="tab-icon tab-icon-lectures" aria-hidden="true" />Lectures</NavLink>
+        {staff && <NavLink to={`${base}/roster`}><span className="tab-icon tab-icon-roster" aria-hidden="true" />Roster</NavLink>}
         {staff && <NavLink to={`${base}/staff`}>Instructors & TAs</NavLink>}
-        {staff && <NavLink to={`${base}/grades`}>Grades</NavLink>}
-        {staff && <NavLink to={`${base}/activity`}>Activity</NavLink>}
-        {staff && <NavLink to={`${base}/settings`}>Settings</NavLink>}
-      </nav>
+        {staff && <NavLink to={`${base}/grades`}><span className="tab-icon tab-icon-grades" aria-hidden="true" />Grades</NavLink>}
+        {staff && <NavLink to={`${base}/activity`}><span className="tab-icon tab-icon-activity" aria-hidden="true" />Activity</NavLink>}
+        {staff && <NavLink to={`${base}/settings`}><span className="tab-icon tab-icon-settings" aria-hidden="true" />Settings</NavLink>}
+     </nav>
 
       <Outlet context={{ course: c, reloadCourse: course.reload, setCourse: course.setData }} />
     </main>

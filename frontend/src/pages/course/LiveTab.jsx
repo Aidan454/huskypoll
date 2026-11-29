@@ -4,13 +4,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { api } from '../../api.js'
-import { AnswerKey, QuestionBody, ResultsView } from '../../components/PollParts.jsx'
+import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../../components/PollParts.jsx'
 import { ErrorBox, Loading, StatusBadge } from '../../components/ui.jsx'
 import { pct, QUESTION_TYPE_SHORT, snippet } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 
-function CurrentQuestion({ poll, number, total, liveResults, children }) {
+function CurrentQuestion({ poll, number, total, liveResults, onAddTime, addingTime, children }) {
   const initial = useApi(`/polls/${poll.id}/results?s=${poll.status}`)
   const results = liveResults ?? initial.data
   return (
@@ -22,6 +22,14 @@ function CurrentQuestion({ poll, number, total, liveResults, children }) {
           </span>
           <span className="badge">{QUESTION_TYPE_SHORT[poll.question.type]}</span>
           <StatusBadge status={poll.status} />
+          <PollCountdown seconds={poll.seconds_remaining} />
+          {poll.duration_seconds !== null && (
+            <AddTimeButton
+              onClick={onAddTime}
+              busy={addingTime}
+              title={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
+            />
+          )}
         </div>
         <span className="small muted">
           {results?.responses ?? 0} answers
@@ -52,13 +60,18 @@ export default function LiveTab() {
     () =>
       connectCourse(course.id, (msg) => {
         if (msg.type === 'results') setLive((r) => ({ ...r, [msg.results.poll_id]: msg.results }))
-        if (msg.type === 'poll_opened' || msg.type === 'poll_closed') reload()
+        if (msg.type === 'poll_opened' || msg.type === 'poll_closed' || msg.type === 'poll_extended') reload()
       }),
     [course.id, reload],
   )
 
   const [act, busy, error] = useAction(async (fn) => {
     await fn()
+    reload()
+  })
+
+  const [extend, extending, extendError] = useAction(async (pollId, seconds) => {
+    await api.post(`/polls/${pollId}/extend`, { seconds })
     reload()
   })
 
@@ -89,7 +102,7 @@ export default function LiveTab() {
   return (
     <div className="present">
       <div>
-        <ErrorBox error={error} />
+        <ErrorBox error={error || extendError} />
         {!shown && next && (
           <div className="card">
             <p>The poll hasn&apos;t started yet.</p>
@@ -99,7 +112,15 @@ export default function LiveTab() {
           </div>
         )}
         {shown && (
-          <CurrentQuestion key={`${shown.id}-${shown.status}`} poll={shown} number={number} total={set.length} liveResults={live[shown.id]}>
+          <CurrentQuestion
+            key={`${shown.id}-${shown.status}`}
+            poll={shown}
+            number={number}
+            total={set.length}
+            liveResults={live[shown.id]}
+            onAddTime={() => extend(shown.id, 30)}
+            addingTime={extending}
+          >
             <div className="row" style={{ marginTop: 16 }}>
               {current ? (
                 <button

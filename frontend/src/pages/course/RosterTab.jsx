@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router'
 import { api } from '../../api.js'
 import { ConfirmModal, ErrorBox, Field, Loaded, Modal } from '../../components/ui.jsx'
 import { useAction, useApi } from '../../hooks.js'
+import RosterFileImport from '../../components/RosterFileImport.jsx'
 
 function ImportSummary({ result }) {
   if (!result) return null
@@ -122,7 +123,6 @@ function AddStudents({ course, onDone }) {
   const [mode, setMode] = useState('paste')
   const [text, setText] = useState('')
   const [one, setOne] = useState({ identifier: '', first_name: '', last_name: '', section: '' })
-  const [file, setFile] = useState(null)
   const [result, setResult] = useState(null)
 
   const [submit, busy, error] = useAction(async () => {
@@ -131,7 +131,7 @@ function AddStudents({ course, onDone }) {
     else if (mode === 'one') {
       const body = Object.fromEntries(Object.entries(one).map(([k, v]) => [k, v.trim() || null]))
       r = await api.post(`/courses/${course.id}/roster`, body)
-    } else r = await api.upload(`/courses/${course.id}/roster/import`, file)
+    }
     setResult(r)
     onDone()
   })
@@ -158,7 +158,10 @@ function AddStudents({ course, onDone }) {
           </a>
         ))}
       </div>
-      <form
+      {mode === 'import' ? <>
+        <RosterFileImport course={course} onDone={onDone} onImported={setResult} />
+        {result && <RosterChanges key={result.summary} course={course} result={result} onDone={onDone} />}
+      </> : <form
         onSubmit={(e) => {
           e.preventDefault()
           submit()
@@ -187,31 +190,14 @@ function AddStudents({ course, onDone }) {
             </div>
           </>
         )}
-        {mode === 'import' && (
-          <Field
-            label="Class roster from StudentAdmin (.xlsx or .csv)"
-            hint="Import the full, current class list. New students are added, and you can then review anyone who is no longer on it."
-          >
-            <input
-              type="file"
-              accept=".xlsx,.csv,text/csv"
-              onChange={(e) => {
-                setFile(e.target.files[0] ?? null)
-                setResult(null)
-              }}
-              required
-            />
-          </Field>
-        )}
         <ErrorBox error={error} />
         <ImportSummary result={result} />
-        {result && mode === 'import' && <RosterChanges key={result.summary} course={course} result={result} onDone={onDone} />}
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? 'Adding…' : 'Add to roster'}
           </button>
         </div>
-      </form>
+      </form>}
     </>
   )
 }
@@ -220,6 +206,7 @@ export default function RosterTab() {
   const { course } = useOutletContext()
   const [showDropped, setShowDropped] = useState(false)
   const [filter, setFilter] = useState('')
+  const [sort, setSort] = useState('name-asc')
   const roster = useApi(`/courses/${course.id}/roster${showDropped ? '?include_dropped=true' : ''}`)
   const [adding, setAdding] = useState(false)
   const [dropping, setDropping] = useState(null)
@@ -237,6 +224,15 @@ export default function RosterTab() {
         <h2>Roster</h2>
         <div className="row">
           <input type="search" className="inline-input" placeholder="Search" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <label className="row small">
+            Sort by
+            <select className="inline-input" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="name-asc">Last name: A–Z</option>
+              <option value="name-desc">Last name: Z–A</option>
+              <option value="netid-asc">NetID: A–Z</option>
+              <option value="netid-desc">NetID: Z–A</option>
+            </select>
+          </label>
           <label className="check small">
             <input type="checkbox" checked={showDropped} onChange={(e) => setShowDropped(e.target.checked)} />
             Show dropped
@@ -253,6 +249,17 @@ export default function RosterTab() {
               !f ||
               [r.user.display_name, r.user.net_id, r.user.email, r.user.student_id].some((v) => v?.toLowerCase().includes(f)),
           )
+          const compare = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true })
+          const name = (u) => [u.last_name, u.first_name].filter(Boolean).join(' ') || u.display_name || ''
+          shown.sort((a, b) => {
+            const left = sort.startsWith('netid') ? a.user.net_id : name(a.user)
+            const right = sort.startsWith('netid') ? b.user.net_id : name(b.user)
+            // Students without a NetID stay at the bottom in either direction.
+            if (!left && right) return 1
+            if (left && !right) return -1
+            const order = compare(left || '', right || '') || compare(name(a.user), name(b.user)) || a.user.id - b.user.id
+            return sort.endsWith('desc') ? -order : order
+          })
           return rows.length === 0 ? (
             <p className="empty">No students yet. Add them from a StudentAdmin roster or a list of NetIDs.</p>
           ) : (

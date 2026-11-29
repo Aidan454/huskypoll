@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router'
+import { Link, useNavigate, useOutletContext } from 'react-router'
 import { api } from '../../api.js'
-import { ErrorBox, Field, Loaded, Modal } from '../../components/ui.jsx'
-import { formatDate, todayIso } from '../../format.js'
-import { useAction, useApi } from '../../hooks.js'
-import { OpenFromBank, QuickPoll } from './InstructorPolls.jsx'
+import { ErrorBox, Field, Loaded, Modal, SortSelect } from '../../components/ui.jsx'
+import { formatDate, isStaff, todayIso } from '../../format.js'
+import { useAction, useApi, useSortOrder } from '../../hooks.js'
+import OpenFromBank from '../../components/polls/OpenFromBank.jsx'
+import QuickPoll from '../../components/polls/QuickPoll.jsx'
 
 /** Open a poll in one particular lecture: from a question bank, or written on the spot. */
 function OpenInLecture({ course, sessions, session, onClose }) {
@@ -76,9 +77,11 @@ function SessionForm({ initial, onSubmit, busy, error, onCancel, submitLabel }) 
 
 export default function LecturesTab() {
   const { course } = useOutletContext()
+  const staff = isStaff(course)
   const sessions = useApi(`/courses/${course.id}/sessions`)
   const [editing, setEditing] = useState(null) // null | 'new' | session
   const [opening, setOpening] = useState(null) // session to open a poll in
+  const [order, setOrder] = useSortOrder('lectures')
 
   const [save, busy, error] = useAction(async (body) => {
     if (editing === 'new') await api.post(`/courses/${course.id}/sessions`, body)
@@ -97,12 +100,15 @@ export default function LecturesTab() {
         <div>
           <h2>Lectures</h2>
           <p className="small muted" style={{ margin: 0 }}>
-            Polls are grouped by lecture. Opening a poll without choosing one uses today&apos;s lecture.
+            Open a lecture’s Q&A to ask questions or join its discussion. Instructors can also run polls in each lecture.
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
-          + Add lecture
-        </button>
+        <div className="row">
+          <SortSelect value={order} onChange={setOrder} />
+          {staff && <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+            + Add lecture
+          </button>}
+        </div>
       </div>
       <ErrorBox error={removeError} />
       <Loaded state={sessions}>
@@ -111,7 +117,8 @@ export default function LecturesTab() {
             <p className="empty">No lectures yet.</p>
           ) : (
             <ul className="list">
-              {list.map((s) => (
+              {/* the API sends lectures newest first */}
+              {(order === 'oldest' ? [...list].reverse() : list).map((s) => (
                 <li key={s.id}>
                   <span className="grow">
                     <strong>{formatDate(s.session_date)}</strong>
@@ -119,6 +126,8 @@ export default function LecturesTab() {
                     {s.is_auto && <span className="badge" style={{ marginLeft: 8 }}>Automatic</span>}
                   </span>
                   <span className="small muted">{s.poll_count} {s.poll_count === 1 ? 'poll' : 'polls'}</span>
+                  <Link className="btn btn-sm" to={`/courses/${course.id}/lectures/${s.id}/qa`}>Q&A ({s.qa_count})</Link>
+                  {staff && <>
                   <button
                     type="button"
                     className="btn btn-sm btn-primary"
@@ -134,12 +143,13 @@ export default function LecturesTab() {
                   <button
                     type="button"
                     className="btn btn-sm btn-danger"
-                    disabled={s.poll_count > 0}
-                    title={s.poll_count > 0 ? 'Only lectures without polls can be deleted' : undefined}
+                    disabled={s.poll_count > 0 || s.qa_count > 0}
+                    title={s.poll_count > 0 || s.qa_count > 0 ? 'Only lectures without polls or Q&A can be deleted' : undefined}
                     onClick={() => remove(s)}
                   >
                     Delete
                   </button>
+                  </>}
                 </li>
               ))}
             </ul>

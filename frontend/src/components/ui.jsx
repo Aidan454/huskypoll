@@ -80,7 +80,7 @@ export function RoleBadge({ role }) {
       : role === 'ta'
         ? 'badge badge-role-ta'
         : 'badge badge-role-instructor'
-  return <span className={cls}>{role === 'ta' ? 'TA' : role}</span>
+  return <span className={cls}>{role === 'ta' ? 'TA' : role === 'owner' ? 'instructor' : role}</span>
 }
 
 export function Field({ label, hint, children }) {
@@ -89,6 +89,19 @@ export function Field({ label, hint, children }) {
       <span>{label}</span>
       {children}
       {hint && <small>{hint}</small>}
+    </label>
+  )
+}
+
+/** "Sort: Newest first / Oldest first" dropdown for a list. Pair with useSortOrder(). */
+export function SortSelect({ value, onChange }) {
+  return (
+    <label className="sort-select small">
+      <span className="muted">Sort</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+      </select>
     </label>
   )
 }

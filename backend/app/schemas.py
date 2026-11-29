@@ -47,15 +47,14 @@ class CourseCreate(BaseModel):
     term: str = Field(examples=["Spring 2027"])
     subject: str = Field(examples=["CSE"])
     catalog: str = Field(examples=["2050"])
-    section: str | None = Field(None, examples=["001"])
     title: str = Field(examples=["Data Structures"])
-    points_correct: float = Field(0.0, ge=0)
 
 
 class CourseUpdate(BaseModel):
+    term: str | None = Field(None, min_length=1, max_length=32)
+    subject: str | None = Field(None, min_length=1, max_length=16)
+    catalog: str | None = Field(None, min_length=1, max_length=16)
     title: str | None = None
-    section: str | None = None
-    points_correct: float | None = Field(None, ge=0)
 
 
 class CourseOut(BaseModel):
@@ -63,11 +62,9 @@ class CourseOut(BaseModel):
     term: str
     subject: str
     catalog: str
-    section: str | None
     title: str
     code: str
     points_participation: float
-    points_correct: float
     archived_at: dt.datetime | None
     my_role: Role | None
     join_code: str | None = None  # instructors only
@@ -149,7 +146,28 @@ class OptionOut(BaseModel):
     is_correct: bool | None = None  # hidden from students while a poll is open
 
 
+def clean_question_tags(value):
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 20:
+        raise ValueError("Use at most 20 tags")
+    result = []
+    seen = set()
+    for tag in value:
+        if not isinstance(tag, str):
+            raise ValueError("Tags must be text")  # noqa: TRY004 -- Pydantic validators must raise ValueError
+        tag = " ".join(tag.split())
+        if not tag or len(tag) > 80:
+            raise ValueError("Tags must contain 1–80 characters")
+        if tag.casefold() not in seen:
+            result.append(tag)
+            seen.add(tag.casefold())
+    return result
+
+
 class QuestionCreate(BaseModel):
+    tags: list[str] = Field(default_factory=list)
+    _tags = field_validator("tags", mode="before")(clean_question_tags)
     type: QuestionType
     body_md: str = Field("", description="Question text (simple Markdown)")
     body_media_id: int | None = None
@@ -165,6 +183,8 @@ class QuestionCreate(BaseModel):
 class QuestionUpdate(BaseModel):
     """Send only the fields to change. Once a question has been polled, only the answer
     key and explanation can change (use correct_option_ids for multiple choice)."""
+    tags: list[str] | None = None
+    _tags = field_validator("tags", mode="before")(clean_question_tags)
     type: QuestionType | None = None
     body_md: str | None = None
     body_media_id: int | None = None
@@ -179,6 +199,7 @@ class QuestionUpdate(BaseModel):
 
 
 class QuestionOut(BaseModel):
+    tags: list[str] = Field(default_factory=list)
     id: int
     type: QuestionType
     body_md: str
@@ -250,12 +271,16 @@ class SessionOut(BaseModel):
     session_date: dt.date
     is_auto: bool
     poll_count: int
+    qa_count: int = 0
 
 
 class PollOpen(BaseModel):
     question_id: int
     session_id: int | None = Field(None, description="Default: today's session, created if needed")
     show_results: bool = False
+    duration_seconds: int | None = Field(
+        60, ge=5, le=4 * 3600,
+        description="Time limit in seconds; defaults to 60 (one minute); null = no time limit")
 
 
 class PollSetCreate(BaseModel):
@@ -265,17 +290,27 @@ class PollSetCreate(BaseModel):
     session_id: int | None = Field(None, description="Default: today's session, created if needed")
     show_results: bool = False
     open_first: bool = True
+    duration_seconds: int | None = Field(
+        60, ge=5, le=4 * 3600,
+        description="Time limit for each question, in seconds; defaults to 60 (one minute); null = no limit")
 
 
 class QuickPoll(QuestionCreate):
     """Create a question in lecture and open it in one step."""
     session_id: int | None = None
     show_results: bool = False
+    duration_seconds: int | None = Field(
+        60, ge=5, le=4 * 3600,
+        description="Time limit in seconds; defaults to 60 (one minute); null = no time limit")
 
 
 class PollUpdate(BaseModel):
     show_results: bool | None = None
     session_id: int | None = Field(None, description="Move the poll to another session of the course")
+
+
+class PollExtend(BaseModel):
+    seconds: int = Field(gt=0, le=4 * 3600, description="How much time to add")
 
 
 class ResponseIn(BaseModel):
@@ -312,6 +347,9 @@ class PollOut(BaseModel):
     show_results: bool
     opened_at: dt.datetime | None
     closed_at: dt.datetime | None
+    duration_seconds: int | None = None
+    closes_at: dt.datetime | None = None
+    seconds_remaining: int | None = None  # computed on the server, so clients never compare clocks
     question: QuestionOut
     my_response: MyResponseOut | None = None
 
@@ -372,3 +410,29 @@ class DeleteCourseOut(BaseModel):
     sessions: int
     polls: int
     responses: int
+
+
+class CourseMessageCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class CourseMessageOut(BaseModel):
+    id: int
+    body: str
+    author_name: str
+    created_at: dt.datetime
+
+
+class CourseQuestionOut(CourseMessageOut):
+    reply_count: int
+
+
+class SaveToBank(BaseModel):
+    bank_id: int | None = None
+    tags: list[str] = Field(default_factory=list)
+    _tags = field_validator("tags", mode="before")(clean_question_tags)
+
+
+class LibraryOut(BaseModel):
+    questions: list[QuestionOut]
+    tags: list[str]

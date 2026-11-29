@@ -49,8 +49,7 @@ def lecture(app):
     """A course with an owner, a TA, two students and one multiple-choice question."""
     prof = login(app, "pat.prof@uconn.edu", "prf00001", "Pat", "Prof", role="instructor")
     course = prof.post("/courses", json={"term": "Spring 2027", "subject": "cse", "catalog": "2050",
-                                         "title": "Data Structures",
-                                         "points_correct": 1}).json()
+                                         "title": "Data Structures"}).json()
     cid = course["id"]
     assert prof.post(f"/courses/{cid}/instructors", json={"identifier": "tas00001", "role": "ta"}).status_code == 201
     r = prof.post(f"/courses/{cid}/roster/paste", json={"text": "ann.able@uconn.edu\nbob.baker@uconn.edu"})
@@ -71,6 +70,25 @@ def test_health_and_login_required(app):
     assert c.get("/health").json() == {"ok": True}
     assert c.get("/me").status_code == 401
     assert c.get("/courses").status_code == 401
+
+
+def test_db_dependency_commits_before_the_response():
+    """A client may fetch a row right after creating it, so get_db must commit
+    before the response is sent (scope="function", not the FastAPI default)."""
+    from app.deps import get_db
+    from app.routers import auth, courses, polls, qa, questions, users
+
+    def walk(dependant):
+        for sub in dependant.dependencies:
+            if sub.call is get_db:
+                assert sub.scope == "function", "use Depends(get_db, scope='function')"
+            walk(sub)
+
+    for module in (auth, courses, polls, qa, questions, users):
+        for route in module.router.routes:
+            dependant = getattr(route, "dependant", None)
+            if dependant is not None:
+                walk(dependant)
 
 
 def test_dev_login_rules(app):
@@ -94,10 +112,37 @@ def test_participation_points_are_fixed_at_one(app):
     course = prof.post("/courses", json={**body, "points_participation": 9}).json()
     assert course["points_participation"] == 1
 
-    updated = prof.patch(f"/courses/{course['id']}",
-                         json={"points_participation": 9, "points_correct": 2}).json()
+    updated = prof.patch(f"/courses/{course['id']}", json={"points_participation": 9}).json()
     assert updated["points_participation"] == 1
-    assert updated["points_correct"] == 2
+
+
+def test_course_term_subject_and_catalog_can_be_changed(app):
+    prof = login(app, "pat.prof@uconn.edu", "prf00001", "Pat", "Prof", role="instructor")
+    course = prof.post("/courses", json={"term": "Spring 2027", "subject": "cse", "catalog": "2050",
+                                         "title": "Data Structures"}).json()
+
+    updated = prof.patch(f"/courses/{course['id']}",
+                         json={"term": "Fall 2027", "subject": "opim", "catalog": "3101"}).json()
+    assert updated["term"] == "Fall 2027"
+    assert updated["subject"] == "OPIM"
+    assert updated["catalog"] == "3101"
+    assert updated["code"] == "OPIM 3101 (Fall 2027)"
+
+
+def test_course_identity_change_cannot_duplicate_another_course(app):
+    prof = login(app, "pat.prof@uconn.edu", "prf00001", "Pat", "Prof", role="instructor")
+    common = {"term": "Spring 2027", "subject": "CSE", "title": "Data Structures"}
+    prof.post("/courses", json={**common, "catalog": "2050"})
+    second = prof.post("/courses", json={**common, "catalog": "2100"}).json()
+
+    r = prof.patch(f"/courses/{second['id']}", json={"catalog": "2050"})
+    assert r.status_code == 409
+
+
+def test_only_instructors_can_change_course_identity(app, lecture):
+    ann = lecture["ann"]
+    r = ann.patch(f"/courses/{lecture['cid']}", json={"subject": "HACK"})
+    assert r.status_code == 403
 
 
 def test_cas_login_flow(app):
@@ -219,10 +264,51 @@ def test_full_lecture_flow(lecture):
     assert {"poll_open", "response_submit", "response_update", "poll_close", "export_participation"} <= events
 
 
+def test_timed_poll_countdown_and_add_time(lecture):
+    prof, ann, cid, q = lecture["prof"], lecture["ann"], lecture["cid"], lecture["q"]
+
+    poll = prof.post(f"/courses/{cid}/polls", json={"question_id": q["id"], "duration_seconds": 120}).json()
+    assert poll["duration_seconds"] == 120 and poll["closes_at"]
+    assert 118 <= poll["seconds_remaining"] <= 120
+
+    # Students see the same deadline, without comparing clocks themselves.
+    seen = ann.get(f"/polls/{poll['id']}").json()
+    assert 118 <= seen["seconds_remaining"] <= 120
+    option = seen["question"]["options"][0]["id"]
+    assert ann.post(f"/polls/{poll['id']}/responses", json={"option_ids": [option]}).status_code == 200
+
+    # Only an instructor can add time.
+    assert ann.post(f"/polls/{poll['id']}/extend", json={"seconds": 60}).status_code == 403
+    extended = prof.post(f"/polls/{poll['id']}/extend", json={"seconds": 60}).json()
+    assert 178 <= extended["seconds_remaining"] <= 180
+
+    # Adding time to a closed poll opens it again, so late students can answer.
+    prof.post(f"/polls/{poll['id']}/close")
+    reopened = prof.post(f"/polls/{poll['id']}/extend", json={"seconds": 30}).json()
+    assert reopened["status"] == "open" and reopened["closed_at"] is None
+    assert 28 <= reopened["seconds_remaining"] <= 30
+
+    # Omitting the duration uses the one-minute default.
+    default = prof.post(f"/courses/{cid}/polls", json={"question_id": q["id"]}).json()
+    assert default["duration_seconds"] == 60
+    assert 58 <= default["seconds_remaining"] <= 60
+
+    # An explicit null still means no timer, and that poll cannot be extended.
+    plain = prof.post(f"/courses/{cid}/polls", json={"question_id": q["id"], "duration_seconds": None}).json()
+    assert plain["duration_seconds"] is None and plain["seconds_remaining"] is None
+    r = prof.post(f"/polls/{plain['id']}/extend", json={"seconds": 60})
+    assert r.status_code == 400 and "no timer" in r.json()["detail"]
+
+    # The duration box is in minutes, so silly values are rejected up front.
+    assert prof.post(f"/courses/{cid}/polls", json={"question_id": q["id"], "duration_seconds": 0}).status_code == 422
+    assert prof.post(f"/courses/{cid}/polls", json={"question_id": q["id"], "duration_seconds": 1}).status_code == 422
+
+
 def test_quick_poll_then_add_answer_and_regrade(lecture):
     prof, ann, bob, cid = lecture["prof"], lecture["ann"], lecture["bob"], lecture["cid"]
     poll = prof.post(f"/courses/{cid}/polls/quick", json={
         "type": "mc_single", "body_md": "Typed in lecture", "options": [{"text_md": "A"}, {"text_md": "B"}]}).json()
+    assert poll["duration_seconds"] == 60  # quick polls get the one-minute default too
     a, b = [o["id"] for o in poll["question"]["options"]]
     ann.post(f"/polls/{poll['id']}/responses", json={"option_ids": [b]})
     bob.post(f"/polls/{poll['id']}/responses", json={"option_ids": [a]})
@@ -384,9 +470,9 @@ def test_websocket_live_updates(lecture):
         assert prof_ws.receive_json()["type"] == "results"  # instructors still get live counts
 
         prof.post(f"/polls/{poll['id']}/close")
-        assert prof_ws.receive_json() == {"type": "poll_closed", "poll_id": poll["id"]}
+        assert prof_ws.receive_json() == {"type": "poll_closed", "poll_id": poll["id"], "reason": "manual"}
         # The student got no results message (results hidden), so the next one is the close:
-        assert ann_ws.receive_json() == {"type": "poll_closed", "poll_id": poll["id"]}
+        assert ann_ws.receive_json() == {"type": "poll_closed", "poll_id": poll["id"], "reason": "manual"}
 
 
 def test_websocket_requires_login_and_membership(app, lecture):
@@ -649,6 +735,7 @@ def test_poll_set_asks_questions_one_at_a_time(lecture):
     assert r.status_code == 201, r.text
     first, second, third = r.json()
     assert [p["status"] for p in (first, second, third)] == ["open", "draft", "draft"]
+    assert [p["duration_seconds"] for p in (first, second, third)] == [60, 60, 60]  # one-minute default
     assert first["question"]["id"] == q2["id"]  # the order the instructor chose
     assert first["position"] < second["position"] < third["position"]
     code = first["access_code"]
@@ -727,3 +814,332 @@ def test_anyone_with_the_code_can_answer(app, lecture):
     assert "vis12345" not in [t["net_id"] for t in totals] and len(totals) == 2
     ann_row = next(t for t in totals if t["net_id"] == "aab11111")
     assert ann_row["answered"] == 0
+
+
+# --- Lecture Q&A ---------------------------------------------------------------
+def test_lecture_qa_without_poll(lecture):
+    prof, ann, bob, cid = (lecture[k] for k in ("prof", "ann", "bob", "cid"))
+    sid = prof.post(f"/courses/{cid}/sessions", json={"title": "Lecture Q&A"}).json()["id"]
+    path = f"/sessions/{sid}/qa"
+    assert ann.get(path).json() == []
+    result = ann.post(path, json={"body": "  Can someone explain recursion?  "})
+    assert result.status_code == 201, result.text
+    question = result.json()
+    assert question["body"] == "Can someone explain recursion?"
+    assert question["author_name"] == "Ann Able"
+    assert question["reply_count"] == 0
+    assert question["created_at"].endswith("Z")
+    replies = f"{path}/{question['id']}/replies"
+    assert bob.post(replies, json={"body": "A function calling itself."}).status_code == 201
+    assert prof.post(replies, json={"body": "Remember the base case!"}).status_code == 201
+    assert [r["body"] for r in ann.get(replies).json()] == ["A function calling itself.", "Remember the base case!"]
+    assert prof.get(path).json()[0]["reply_count"] == 2
+    assert "email" not in str(ann.get(path).json())
+
+
+def test_lecture_qa_permissions_and_validation(lecture, app):
+    prof, ann, cid = (lecture[k] for k in ("prof", "ann", "cid"))
+    outsider = login(app, "out.side@uconn.edu", "out12345")
+    sid = prof.post(f"/courses/{cid}/sessions", json={"title": "Lecture Q&A"}).json()["id"]
+    path = f"/sessions/{sid}/qa"
+    qid = ann.post(path, json={"body": "Question"}).json()["id"]
+    replies = f"{path}/{qid}/replies"
+    assert TestClient(app).get(path).status_code == 401
+    for url in (path, replies):
+        assert outsider.get(url).status_code == 404
+        assert outsider.post(url, json={"body": "No access"}).status_code == 404
+        assert ann.post(url, json={"body": " \n \t"}).status_code == 400
+        assert ann.post(url, json={"body": "a" * 2001}).status_code == 422
+    other = prof.post("/courses", json={"term": "Spring 2027", "subject": "CSE", "catalog": "9999", "title": "Other"}).json()["id"]
+    other_sid = prof.post(f"/courses/{other}/sessions", json={"title": "Other lecture"}).json()["id"]
+    assert prof.get(f"/sessions/{other_sid}/qa/{qid}/replies").status_code == 404
+    assert prof.post(f"/sessions/{other_sid}/qa/{qid}/replies", json={"body": "Wrong course"}).status_code == 404
+    assert prof.post(f"/courses/{cid}/archive").status_code == 200
+    for url in (path, replies):
+        assert ann.get(url).status_code == 200
+        assert ann.post(url, json={"body": "Archived"}).status_code == 400
+
+
+def test_lecture_qa_pagination_and_live_updates(lecture):
+    prof, ann, cid = (lecture[k] for k in ("prof", "ann", "cid"))
+    sid = prof.post(f"/courses/{cid}/sessions", json={"title": "Lecture Q&A"}).json()["id"]
+    path = f"/sessions/{sid}/qa"
+    with prof.websocket_connect(f"/ws/courses/{cid}") as ws:
+        assert ws.receive_json()["type"] == "hello"
+        qid = ann.post(path, json={"body": "Live question"}).json()["id"]
+        assert ws.receive_json() == {"type": "qa_changed", "session_id": sid}
+        prof.post(f"{path}/{qid}/replies", json={"body": "Live reply"})
+        assert ws.receive_json() == {"type": "qa_changed", "session_id": sid}
+    for i in range(30):
+        assert ann.post(path, json={"body": f"Question {i}"}).status_code == 201
+    page = prof.get(path).json()
+    assert len(page) == 30
+    older = prof.get(path, params={"before_id": page[-1]["id"]}).json()
+    assert [q["id"] for q in older] == [qid]
+    assert not {q["id"] for q in page} & {q["id"] for q in older}
+
+
+def test_lecture_qa_isolation_and_lecture_access(lecture):
+    prof, ann, cid = (lecture[k] for k in ("prof", "ann", "cid"))
+    first = prof.post(f"/courses/{cid}/sessions", json={"title": "First lecture"}).json()["id"]
+    second = prof.post(f"/courses/{cid}/sessions", json={"title": "Second lecture"}).json()["id"]
+    qid = ann.post(f"/sessions/{first}/qa", json={"body": "First only"}).json()["id"]
+    assert prof.post(f"/sessions/{second}/qa", json={"body": "Instructor question"}).status_code == 201
+    assert [q["body"] for q in ann.get(f"/sessions/{second}/qa").json()] == ["Instructor question"]
+    assert ann.get(f"/sessions/{second}/qa/{qid}/replies").status_code == 404
+    assert ann.post(f"/sessions/{second}/qa/{qid}/replies", json={"body": "Wrong lecture"}).status_code == 404
+    assert ann.get(f"/sessions/{first}").json()["qa_count"] == 1
+    assert ann.get(f"/courses/{cid}/sessions").status_code == 200
+    assert ann.delete(f"/sessions/{first}").status_code == 403
+    assert prof.delete(f"/sessions/{first}").status_code == 400
+    assert len(ann.get(f"/sessions/{first}/qa").json()) == 1
+    # The former global API is gone; old clients cannot create unscoped posts.
+    assert ann.post(f"/courses/{cid}/qa", json={"body": "Unscoped"}).status_code == 404
+
+
+def test_roster_preview_is_read_only_and_confirm_revalidates(app, lecture):
+    from sqlalchemy import func, select
+
+    from app.database.models import EventLog, User
+
+    prof, cid = lecture["prof"], lecture["cid"]
+    path = f"/courses/{cid}/roster/import"
+    with app.state.session_factory() as db:
+        before = (db.scalar(select(func.count()).select_from(User)),
+                  db.scalar(select(func.count()).select_from(EventLog)))
+    original = prof.get(f"/courses/{cid}/roster").json()
+    data = b"NetID,Email,Name\naab11111,ann.able@uconn.edu,Ann Able\nnew12345,new12345@uconn.edu,New Student\nNEW12345,new12345@uconn.edu,New Student\nbad,,Invalid Student\n"
+    upload = {"file": ("roster.csv", data, "text/csv")}
+    response = prof.post(path + "?preview=true", files=upload)
+    assert response.status_code == 200
+    report = response.json()
+    assert report["counts"] == {"added": 1, "unchanged": 1, "reactivated": 0, "invalid": 1, "duplicate": 1}
+    assert len(report["missing"]) == 1
+    assert prof.get(f"/courses/{cid}/roster").json() == original
+    with app.state.session_factory() as db:
+        assert before == (db.scalar(select(func.count()).select_from(User)),
+                          db.scalar(select(func.count()).select_from(EventLog)))
+    confirmed = prof.post(path, files=upload)
+    assert confirmed.status_code == 200
+    assert confirmed.json()["enrolled"] == 1
+    assert [row["row"] for row in confirmed.json()["skipped"]] == [4, 5]
+    assert len(prof.get(f"/courses/{cid}/roster").json()) == 3
+    assert lecture["ann"].post(path + "?preview=true", files=upload).status_code == 403
+
+
+def test_roster_preview_restore_and_conflict(lecture):
+    prof, cid = lecture["prof"], lecture["cid"]
+    path = f"/courses/{cid}/roster/import?preview=true"
+    roster = prof.get(f"/courses/{cid}/roster").json()
+    ann_id = next(e["user"]["id"] for e in roster if e["user"]["net_id"] == "aab11111")
+    prof.delete(f"/courses/{cid}/roster/{ann_id}")
+    data = b"NetID,Email\naab11111,ann.able@uconn.edu\nbba22222,ann.able@uconn.edu\n"
+    response = prof.post(path, files={"file": ("r.csv", data)})
+    assert response.json()["counts"]["reactivated"] == 1
+    assert response.json()["counts"]["invalid"] == 1
+    assert len(prof.get(f"/courses/{cid}/roster").json()) == 1
+
+
+def test_roster_preview_xlsx_empty_and_size(lecture):
+    prof, cid = lecture["prof"], lecture["cid"]
+    path = f"/courses/{cid}/roster/import?preview=true"
+    with open(ROOT / "samples" / "studentadmin-template.xlsx", "rb") as file:
+        result = prof.post(path, files={"file": ("roster.xlsx", file)})
+    assert result.status_code == 200
+    assert result.json()["counts"]["added"] == 1
+    empty = prof.post(path, files={"file": ("empty.csv", b"NetID,Email\n")})
+    assert empty.json()["rows"] == []
+    assert prof.post(path, files={"file": ("large.csv", b"x" * (5 * 1024 * 1024 + 1))}).status_code == 413
+
+
+def test_roster_import_existing_only_retains_missing_review(lecture):
+    prof, cid = lecture["prof"], lecture["cid"]
+    path = f"/courses/{cid}/roster/import"
+    upload = {"file": ("roster.csv", b"NetID,Email\naab11111,ann.able@uconn.edu\n")}
+    report = prof.post(path + "?preview=true", files=upload).json()
+    assert report["counts"]["added"] == report["counts"]["reactivated"] == 0
+    assert len(report["missing"]) == 1
+    result = prof.post(path, files=upload).json()
+    assert result["enrolled"] == result["reactivated"] == result["dropped"] == 0
+    assert len(result["missing"]) == 1
+    assert len(prof.get(f"/courses/{cid}/roster").json()) == 2
+    assert prof.post(f"/courses/{cid}/roster/drop",
+                     json={"user_ids": [u["id"] for u in result["missing"]]}).json()["dropped"] == 1
+
+
+def test_roster_import_skips_conflicting_identifiers(lecture):
+    prof, cid = lecture["prof"], lecture["cid"]
+    result = prof.post(f"/courses/{cid}/roster/import", files={"file": ("r.csv",
+        b"NetID,Email\nbba22222,ann.able@uconn.edu\nnew12345,new12345@uconn.edu\n")})
+    assert result.status_code == 200
+    assert result.json()["enrolled"] == 1
+    assert result.json()["skipped"][0]["row"] == 2
+
+
+@pytest.mark.parametrize("spreadsheet", [False, True])
+def test_roster_separate_name_columns_preview_and_import(lecture, spreadsheet):
+    import io
+
+    from openpyxl import Workbook
+
+    rows = [["ID", "First Name", "Last Name"], ["9876543", "Mary Ann", "de la Cruz"]]
+    if spreadsheet:
+        book = Workbook()
+        for row in rows:
+            book.active.append(row)
+        stream = io.BytesIO()
+        book.save(stream)
+        book.close()
+        upload = {"file": ("roster.xlsx", stream.getvalue())}
+    else:
+        upload = {"file": ("roster.csv", b"ID,First Name,Last Name\n9876543,Mary Ann,de la Cruz\n")}
+    prof, cid = lecture["prof"], lecture["cid"]
+    path = f"/courses/{cid}/roster/import"
+    report = prof.post(path + "?preview=true", files=upload)
+    assert report.status_code == 200
+    assert report.json()["rows"][0]["name"] == "Mary Ann de la Cruz"
+    assert report.json()["counts"]["added"] == 1
+    assert len(prof.get(f"/courses/{cid}/roster").json()) == 2
+    assert prof.post(path, files=upload).json()["enrolled"] == 1
+    user = next(e["user"] for e in prof.get(f"/courses/{cid}/roster").json()
+                if e["user"]["student_id"] == "9876543")
+    assert user["first_name"] == "Mary Ann"
+    assert user["last_name"] == "de la Cruz"
+
+
+@pytest.mark.parametrize("columns,values,expected", [
+    ("Name", '\"Smith, Jordan\"', ("Jordan", "Smith")),
+    ("First Name,Last Name", "Jordan,Smith", ("Jordan", "Smith")),
+    ("first_name,last_name", "Jordan,Smith", ("Jordan", "Smith")),
+    ("FirstName,LastName,Name", 'Jordan,Smith,\"Wrong, Person\"', ("Jordan", "Smith")),
+    ("First Name,Last Name,Name", ',Smith,\"Brown, Jordan\"', ("Jordan", "Smith")),
+])
+def test_roster_name_formats(lecture, columns, values, expected):
+    prof, cid = lecture["prof"], lecture["cid"]
+    upload = {"file": ("r.csv", f"NetID,{columns}\nnew12345,{values}\n".encode())}
+    path = f"/courses/{cid}/roster/import"
+    preview = prof.post(path + "?preview=true", files=upload).json()
+    assert preview["rows"][0]["name"] == " ".join(expected)
+    assert prof.post(path, files=upload).json()["enrolled"] == 1
+    user = next(e["user"] for e in prof.get(f"/courses/{cid}/roster").json()
+                if e["user"]["net_id"] == "new12345")
+    assert (user["first_name"], user["last_name"]) == expected
+
+# --- question library, tags and portable archives ---------------------------------
+
+def test_library_tags_permissions_and_poll_copy(lecture):
+    prof, ann, cid = lecture["prof"], lecture["ann"], lecture["cid"]
+    assert ann.get("/library").status_code == 403
+    q = prof.post("/library/questions", json={"type": "free_text", "body_md": "Explain recursion",
+        "tags": [" Lect  2.3 ", "lect 2.3", "Recursion"], "text_answer": "Self reference"}).json()
+    assert q["tags"] == ["Lect 2.3", "Recursion"]
+    assert prof.get("/library").json()["tags"] == ["Lect 2.3", "Recursion"]
+    assert ann.patch(f"/questions/{q['id']}", json={"tags": ["Bad"]}).status_code == 404
+    # Save a quick poll without moving or editing the original question or responses.
+    poll = prof.post(f"/courses/{cid}/polls", json={"question_id": lecture["q"]["id"]}).json()
+    assert ann.post(f"/polls/{poll['id']}/save-to-bank", json={}).status_code == 403
+    saved = prof.post(f"/polls/{poll['id']}/save-to-bank", json={"tags": ["Lect 3.5"]})
+    assert saved.status_code == 201
+    copy = saved.json()
+    assert copy["id"] != lecture["q"]["id"] and not copy["is_locked"]
+    assert copy["copied_from_id"] == lecture["q"]["id"]
+    assert prof.post(f"/polls/{poll['id']}/save-to-bank", json={}).status_code == 409
+    assert ann.get(f"/polls/{poll['id']}").json()["question"]["tags"] == []
+    assert prof.patch(f"/questions/{copy['id']}", json={"body_md": "Edited bank copy"}).status_code == 200
+    original = prof.get(f"/polls/{poll['id']}").json()["question"]
+    assert original["body_md"] == lecture["q"]["body_md"]
+    assert original["bank_id"] is None
+    assert prof.patch(f"/questions/{lecture['q']['id']}", json={"tags": ["Topic"]}).status_code == 200
+    assert prof.patch(f"/questions/{lecture['q']['id']}", json={"body_md": "Changed"}).status_code == 400
+
+
+@pytest.mark.parametrize("tags", [[""], ["x" * 81], ["tag"] * 21, [3], "Lect 2.3"])
+def test_question_tag_validation(lecture, tags):
+    r = lecture["prof"].post("/library/questions", json={"type": "free_text", "body_md": "Question", "tags": tags})
+    assert r.status_code == 422
+
+
+def test_library_shared_visibility_and_private_access(app, lecture):
+    prof, cid, ta = lecture["prof"], lecture["cid"], lecture["ta"]
+    bank = prof.post("/banks", json={"name": "Shared", "course_id": cid}).json()
+    prof.post("/questions", json={"type": "numeric", "body_md": "Shared question", "bank_id": bank["id"], "tags": ["Shared"]})
+    prof.post("/library/questions", json={"type": "free_text", "body_md": "Private question"})
+    assert [q["body_md"] for q in ta.get("/library").json()["questions"]] == ["Shared question"]
+    outsider = login(app, "oth12345@uconn.edu", role="instructor")
+    assert outsider.get("/library").json()["questions"] == []
+    assert outsider.get(f"/banks/{bank['id']}/export").status_code == 404
+
+
+def test_question_bank_archive_roundtrip_images_tags_and_dedup(app, lecture):
+    import io
+    import json
+    import zipfile
+
+    prof = lecture["prof"]
+    image = prof.post("/media", files={"file": ("q.png", tiny_png())}).json()["id"]
+    q = prof.post("/library/questions", json={"type": "mc_multi", "body_md": "Image question", "body_media_id": image,
+        "explanation_media_id": image, "explanation_md": "Why", "tags": ["Lect 2.3", "Topic"],
+        "options": [{"text_md": "Yes", "is_correct": True}, {"text_md": "No", "is_correct": False}]}).json()
+    numeric = prof.post("/library/questions", json={"type": "numeric", "body_md": "Numeric", "numeric_answer": 2,
+                                                   "numeric_tolerance": 0.1}).json()
+    assert numeric["id"]
+    archive = prof.get("/library/export")
+    assert archive.status_code == 200 and archive.headers["content-type"] == "application/zip"
+    with zipfile.ZipFile(io.BytesIO(archive.content)) as z:
+        assert len([name for name in z.namelist() if name.startswith("images/")]) == 1
+        manifest = json.loads(z.read("manifest.json"))
+        assert manifest["version"] == 1
+    other = login(app, "oth12345@uconn.edu", role="instructor")
+    upload = {"file": ("questions.zip", archive.content)}
+    preview = other.post("/library/import?preview=true", files=upload)
+    assert preview.json() == {"questions": 2, "images": 1, "tags": ["Lect 2.3", "Topic"]}
+    assert other.get("/library").json()["questions"] == []
+    result = other.post("/library/import", files=upload)
+    assert result.json()["imported"] == 2
+    imported = other.get("/library").json()["questions"]
+    match = next(x for x in imported if x["body_md"] == q["body_md"])
+    assert match["tags"] == q["tags"] and match["body_media_url"] == q["body_media_url"]
+    assert [o["is_correct"] for o in match["options"]] == [True, False]
+    assert not match["is_locked"]
+    assert other.post("/library/import", files=upload).json() == {"imported": 0, "skipped": 2, "bank_id": result.json()["bank_id"]}
+    assert lecture["ann"].get("/library/export").status_code == 403
+    assert lecture["ann"].post("/library/import", files=upload).status_code == 403
+
+
+@pytest.mark.parametrize("case", ["invalid-zip", "unsafe-path", "bad-version", "missing-image", "bad-tags", "bad-second-question"])
+def test_question_archive_rejects_invalid_without_partial_import(lecture, case):
+    import io
+    import json
+    import zipfile
+
+    prof = lecture["prof"]
+    before = prof.get("/library").json()
+    question = {"type": "free_text", "body_md": "Valid", "tags": ["Lect 1"]}
+    rows = [question]
+    if case == "missing-image":
+        question["body_image"] = "images/missing.png"
+    if case == "bad-tags":
+        question["tags"] = [42]
+    if case == "bad-second-question":
+        rows.append({"type": "mc_single", "body_md": "Broken", "options": []})
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as z:
+        z.writestr("manifest.json", json.dumps({"format": "huskypoll-question-bank", "version": 9 if case == "bad-version" else 1,
+                                                 "questions": rows}))
+        if case == "unsafe-path":
+            z.writestr("../outside.png", tiny_png())
+    data = b"not a zip" if case == "invalid-zip" else stream.getvalue()
+    r = prof.post("/library/import", files={"file": ("x.zip", data)})
+    assert r.status_code == 400, r.text
+    assert prof.get("/library").json() == before
+
+
+def test_library_import_deduplicates_across_existing_collections(lecture):
+    prof = lecture["prof"]
+    bank = prof.post("/banks", json={"name": "Existing semester"}).json()
+    prof.post("/questions", json={"bank_id": bank["id"], "type": "free_text", "body_md": "Already saved",
+                                 "text_answer": "An answer", "tags": ["Lect 2.3"]})
+    data = prof.get("/library/export").content
+    result = prof.post("/library/import", files={"file": ("x.zip", data)}).json()
+    assert result["imported"] == 0 and result["skipped"] == 1
+    assert len(prof.get("/library").json()["questions"]) == 1

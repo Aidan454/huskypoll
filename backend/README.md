@@ -182,10 +182,10 @@ try-it-out page are at `SITE_URL/api/docs`.
 | Lectures | `GET/POST /courses/{id}/sessions`, `PATCH/DELETE /sessions/{id}` |
 | Questions | `GET/POST /banks`, `GET/PATCH/DELETE /banks/{id}`, `POST /banks/{id}/copy`, `POST /questions`, `GET/PATCH/DELETE /questions/{id}`, `POST /questions/{id}/copy` |
 | Images | `POST /media` (upload or paste), `GET /media/{sha256}` |
-| Polls | `POST /courses/{id}/polls`, `POST /courses/{id}/polls/quick`, `POST /courses/{id}/polls/set` (several questions asked one at a time), `POST /polls/{id}/open` (next question, same code), `DELETE /polls/{id}` (unopened only), `GET /courses/{id}/polls`, `GET /polls/by-code/{code}`, `GET/PATCH /polls/{id}`, `POST /polls/{id}/close`, `POST /polls/{id}/reopen` (closed poll; earlier answers kept), `POST /polls/{id}/regrade`, `GET /polls/{id}/results`, `GET /polls/{id}/responses`, `GET /polls/{id}/qr.svg` / `qr.png` |
+| Polls | `POST /courses/{id}/polls`, `POST /courses/{id}/polls/quick`, `POST /courses/{id}/polls/set` (several questions asked one at a time), `POST /polls/{id}/open` (next question, same code), `DELETE /polls/{id}` (unopened only), `GET /courses/{id}/polls`, `GET /polls/by-code/{code}`, `GET/PATCH /polls/{id}`, `POST /polls/{id}/close`, `POST /polls/{id}/reopen` (closed poll; earlier answers kept), `POST /polls/{id}/extend` (add time; reopens a closed poll), `POST /polls/{id}/regrade`, `GET /polls/{id}/results`, `GET /polls/{id}/responses`, `GET /polls/{id}/qr.svg` / `qr.png` |
 | Students | `POST /polls/{id}/responses` (answer; the reply is the confirmation), `GET /courses/{id}/history`, `GET /courses/{id}/my-participation` |
 | Grades and logs | `GET /courses/{id}/export/participation.csv` (optional repeatable `?dates=YYYY-MM-DD`), `GET /courses/{id}/participation/sessions` (each date's `exported_at`, from the export log), `GET /courses/{id}/participation`, `GET /courses/{id}/events` |
-| Live updates | WebSocket `/ws/courses/{id}`: `poll_opened`, `poll_closed`, `results` (results go to students only when shown) |
+| Live updates | WebSocket `/ws/courses/{id}`: `poll_opened`, `poll_closed` (with `reason`: `manual` or `timeout`), `poll_extended`, `results` (results go to students only when shown) |
 
 Students never see the answer key, the explanation, or whether they were
 right until a poll closes.
@@ -357,3 +357,43 @@ course) and `tas00001` (TA), so for example: `python -m app.database delete-cour
   (`npm ci`, `npm run build`, migrating, serving the built app at a sub-path in
   a real browser), but the image itself hasn't been built yet. Build it once on
   a machine with Docker.
+
+### Lecture Q&A
+
+All endpoints require login and current course membership (or course staff/admin access).
+Posts are named, plain text, 1–2,000 characters after trimming; archived courses are read-only.
+Questions and replies belong to individual lectures, independent of polls, and are retained in SQLite. Lectures with Q&A cannot be deleted through the API; deleting an entire course removes its discussions.
+`qa_changed` (including `session_id`) is broadcast after a successful commit so clients can reload discussions.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/sessions/{session_id}/qa?before_id=…` | Latest 30 questions with reply counts; cursor for older posts |
+| POST | `/sessions/{session_id}/qa` | Ask a question (`body`) |
+| GET | `/sessions/{session_id}/qa/{question_id}/replies` | Read a question’s replies in posting order |
+| POST | `/sessions/{session_id}/qa/{question_id}/replies` | Answer or comment (`body`) |
+
+`GET /sessions/{session_id}` returns member-only lecture metadata including `qa_count`. The former course-wide Q&A endpoints are removed. Existing course posts and replies are preserved in a clearly labeled **Earlier course Q&A** lecture because their original lecture cannot be inferred. Run `alembic upgrade head` to apply the migration.
+
+### Roster file preview
+
+In Roster → Add students → StudentAdmin file, choose or drag in one CSV/XLSX (up to 5 MB). Review row statuses and missing students before confirming. Invalid and duplicate rows are skipped and reported; valid students can still be imported. Preview (`POST /courses/{id}/roster/import?preview=true`, multipart `file`) does not create users, enrollments, or activity events. Confirmation revalidates the same file against the current roster. Missing students remain enrolled; the existing separate post-import drop review is retained.
+
+Roster name columns: CSV and XLSX accept either combined `Name` (`Last, First`) or separate `First Name` and `Last Name` columns. `FirstName`/`LastName` and `first_name`/`last_name` also work. Explicit nonblank name columns take precedence; blank components fall back to combined Name. Preview uses the same names as import.
+
+## Question library and archive API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/library` | Staff-only list of questions in owned/course-shared banks and reusable tags. |
+| POST | `/library/questions` | Create directly in the personal bank (or accessible `bank_id`). |
+| POST | `/polls/{id}/save-to-bank` | Instructor-only editable copy; accepts `tags` and optional `bank_id`. Original poll unchanged; repeat saves return 409. |
+| GET | `/library/export` | ZIP of accessible bank questions and images. |
+| GET | `/banks/{id}/export` | ZIP of one authorized bank. |
+| POST | `/library/import?preview=true` | Multipart `file`: validate entire ZIP and return question/image counts and tags without writes. |
+| POST | `/library/import` | Confirm import into personal bank or optional `bank_id`; return imported/skipped counts. |
+
+Question create/update/output include `tags` (up to 20, each 1–80 characters; trimmed and deduplicated ignoring case). Tags remain editable on polled questions, without altering locked wording or grades. Student poll serialization hides tags while answers are hidden. Text and tag filtering happens in the instructor client over authorized questions only.
+
+ZIP format v1: `{ "format": "huskypoll-question-bank", "version": 1, "questions": [...] }` in `manifest.json`. Question fields: type, body_md, explanation_md, text_answer, numeric_answer, numeric_tolerance, tags, body_image, explanation_image and options (`text_md`, `is_correct`, `image`). Image references point to `images/` entries, never filesystem paths. No users, responses, course IDs or media database IDs are exported. All content is validated before persistence; uploads are never extracted. Default library import skips exact content duplicates across accessible bank questions; targeted bank import checks that destination only. Import never replaces by tag or alters historical polls.
+
+Run migration `a2b3c4d5e6f7` (`alembic upgrade head`), then restart. Tests: `python -m pytest -q`; frontend search tests: `node --test frontend/src/components/questionSearch.test.js` from repository root.

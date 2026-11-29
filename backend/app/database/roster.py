@@ -23,7 +23,9 @@ from .services import (
     HuskyPollError,
     enroll,
     find_or_create_user,
+    find_user,
     log_event,
+    normalize_net_id,
 )
 
 # StudentAdmin column headers -> our field names (matched case-insensitively).
@@ -31,6 +33,12 @@ STUDENTADMIN_COLUMNS = {
     "id": "student_id",
     "student id": "student_id",
     "name": "name",
+    "first name": "first_name",
+    "firstname": "first_name",
+    "first_name": "first_name",
+    "last name": "last_name",
+    "lastname": "last_name",
+    "last_name": "last_name",
     "netid": "net_id",
     "net id": "net_id",
     "email": "email",
@@ -72,9 +80,15 @@ def _split_name(name: str | None) -> tuple[str | None, str | None]:
     return (" ".join(parts[:-1]) or None, parts[-1]) if len(parts) > 1 else (None, parts[0])
 
 
+def _record_name(rec: dict) -> tuple[str | None, str | None]:
+    """Explicit name columns take precedence over the combined Name field."""
+    first, last = _split_name(rec.get("name"))
+    return rec.get("first_name") or first, rec.get("last_name") or last
+
+
 def _read_rows(rows: Iterable[Iterable]) -> list[dict]:
     """Find the header row, then return the rows below it as dicts with keys
-    student_id, name, net_id, email, section, _row.
+    student_id, name, first_name, last_name, net_id, email, section, _row.
 
     NetIDs come back in UPPERCASE and emails in lowercase, however the file wrote them.
     """
@@ -84,13 +98,14 @@ def _read_rows(rows: Iterable[Iterable]) -> list[dict]:
     for header_row, row in enumerate(rows, start=1):
         cells = [str(c).strip().lower() if c is not None else "" for c in row]
         found = {STUDENTADMIN_COLUMNS[c] for c in cells if c in STUDENTADMIN_COLUMNS}
-        if {"student_id", "name"} <= found or found & {"net_id", "email"}:
+        if ({"student_id", "name"} <= found or {"student_id", "first_name", "last_name"} <= found
+                or found & {"net_id", "email"}):
             header_map = {i: STUDENTADMIN_COLUMNS[c] for i, c in enumerate(cells) if c in STUDENTADMIN_COLUMNS}
             break
         if header_row > 20:
             break
     if not header_map:
-        raise HuskyPollError("could not find the header row (expected columns 'NetID' and 'Email', or 'ID' and 'Name')")
+        raise HuskyPollError("could not find the header row (expected NetID / Email, or ID with Name or First Name / Last Name)")
 
     out = []
     for rownum, row in enumerate(rows, start=header_row + 1):
@@ -138,6 +153,7 @@ def import_records(
     *,
     drop_missing: bool = False,
     report_missing: bool = False,
+    skipped_rows: list[tuple[int, str]] | None = None,
     by: User | None = None,
 ) -> ImportResult:
     """Create/match users and enroll them.
@@ -145,18 +161,18 @@ def import_records(
     With report_missing, `missing` lists active students who are not in `records`.
     With drop_missing, they are also marked dropped (their past responses are kept).
     """
-    result = ImportResult()
+    result = ImportResult(skipped=list(skipped_rows or []))
     seen: set[int] = set()
     for rec in records:
-        first, last = _split_name(rec.get("name"))
+        first, last = _record_name(rec)
         try:
             user, created = find_or_create_user(
                 db,
                 net_id=rec.get("net_id"),
                 email=rec.get("email"),
                 student_id=rec.get("student_id"),
-                first_name=rec.get("first_name") or first,
-                last_name=rec.get("last_name") or last,
+                first_name=first,
+                last_name=last,
             )
         except HuskyPollError as exc:
             result.skipped.append((rec.get("_row", 0), str(exc)))
@@ -236,3 +252,59 @@ def import_identifiers(
         else:
             records.append({"net_id": token.upper(), "_row": n})  # an invalid NetID is reported in .skipped
     return import_records(db, course, records, by=by)
+
+
+def preview_records(db: Session, course: Course, records: list[dict]) -> dict:
+    """Classify roster rows without creating users, enrollments or events."""
+    rows = []
+    seen = set()
+    present = set()
+    counts = {"added": 0, "reactivated": 0, "unchanged": 0, "invalid": 0, "duplicate": 0}
+    for rec in records:
+        status, reason = "added", None
+        user = None
+        try:
+            net_id = normalize_net_id(rec.get("net_id"))
+            email, sid = rec.get("email"), rec.get("student_id")
+            if not (net_id or email or sid):
+                raise HuskyPollError("Missing NetID, email or student ID")
+            if email and ("@" not in email or " " in email):
+                raise HuskyPollError("Invalid email address")
+            if sid and not STUDENT_ID_RE.fullmatch(sid):
+                raise HuskyPollError("Student ID must contain 7 digits")
+            matches = [find_user(db, **{key: value}) for key, value in
+                       (("net_id", net_id), ("email", email), ("student_id", sid)) if value]
+            ids = {u.id for u in matches if u}
+            if len(ids) > 1:
+                raise HuskyPollError("Identifiers match different accounts; correct this row first")
+            user = next((u for u in matches if u), None)
+            if user and any(getattr(user, key) and getattr(user, key) != value
+                            for key, value in (("net_id", net_id), ("email", email), ("student_id", sid)) if value):
+                raise HuskyPollError("Identifiers conflict with an existing account; correct this row first")
+            keys = {(key, value) for key, value in
+                    (("net_id", net_id), ("email", email), ("student_id", sid)) if value}
+            if user:
+                keys.add(("user", user.id))
+                present.add(user.id)
+            if seen & keys:
+                status, reason = "duplicate", "Duplicate student in this file"
+            else:
+                if user:
+                    enrollment = db.scalar(select(Enrollment).where(
+                        Enrollment.course_id == course.id, Enrollment.user_id == user.id))
+                    if enrollment:
+                        status = "unchanged" if enrollment.status == "active" else "reactivated"
+                seen.update(keys)
+        except HuskyPollError as exc:
+            status, reason = "invalid", str(exc)
+        counts[status] += 1
+        first, last = _record_name(rec)
+        display_name = " ".join(part for part in (first, last) if part)
+        rows.append({"row": rec.get("_row", 0), "net_id": rec.get("net_id"), "email": rec.get("email"),
+                         "name": display_name or (user.display_name if user else None),
+                         "student_id": rec.get("student_id"), "status": status, "reason": reason})
+    missing = [{"id": e.user.id, "net_id": e.user.net_id, "display_name": e.user.display_name}
+               for e in db.scalars(select(Enrollment).where(
+                   Enrollment.course_id == course.id, Enrollment.status == "active"))
+               if e.user_id not in present]
+    return {"rows": rows, "counts": counts, "missing": missing}

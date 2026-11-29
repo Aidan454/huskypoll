@@ -21,6 +21,8 @@ from .models import (
     USER_ROLES,
     Course,
     CourseInstructor,
+    CourseQuestion,
+    CourseReply,
     Enrollment,
     EventLog,
     LectureSession,
@@ -265,8 +267,6 @@ def create_course(
     subject: str,
     catalog: str,
     title: str,
-    section: str | None = None,
-    points_correct: float = 0.0,
 ) -> Course:
     if not creator.has_role_at_least("instructor"):
         raise NotAllowed("only instructors and admins can create courses")
@@ -274,11 +274,9 @@ def create_course(
         term=term.strip(),
         subject=subject.strip().upper(),
         catalog=catalog.strip().upper(),
-        section=_clean(section),
         title=title.strip(),
         join_code=_unique_join_code(db),
         points_participation=1.0,
-        points_correct=points_correct,
         created_by=creator.id,
     )
     course.instructors.append(CourseInstructor(user_id=creator.id, role="owner"))
@@ -408,6 +406,7 @@ def create_question(
     body_md: str,
     options: Sequence[tuple[str, bool]] = (),
     bank: QuestionBank | None = None,
+    tags: list[str] | None = None,
     explanation_md: str | None = None,
     text_answer: str | None = None,
     numeric_answer: float | None = None,
@@ -428,6 +427,7 @@ def create_question(
         bank_id=bank.id if bank else None,
         type=type,
         body_md=body_md,
+        tags=tags or [],
         explanation_md=explanation_md,
         text_answer=text_answer,
         numeric_answer=numeric_answer,
@@ -447,6 +447,7 @@ def copy_question(db: Session, source: Question, author: User, bank: QuestionBan
         author_id=author.id,
         bank_id=(bank.id if bank else source.bank_id),
         type=source.type,
+        tags=list(source.tags or []),
         body_md=source.body_md,
         body_media_id=source.body_media_id,
         explanation_md=source.explanation_md,
@@ -510,8 +511,12 @@ def open_poll(
     *,
     lecture_session: LectureSession | None = None,
     show_results: bool = False,
+    duration_seconds: int | None = 60,
 ) -> Poll:
-    """Open a poll on a question (from a bank, or just created in lecture)."""
+    """Open a poll on a question (from a bank, or just created in lecture).
+
+    The time limit defaults to one minute; pass duration_seconds=None for no timer.
+    """
     if not is_instructor(db, course, opened_by):
         raise NotAllowed("only an instructor of this course can open polls")
     if course.archived_at is not None:
@@ -519,6 +524,7 @@ def open_poll(
     sess = lecture_session or get_or_create_session(db, course)
     if sess.course_id != course.id:
         raise HuskyPollError("lecture session belongs to another course")
+    now = utcnow()
     poll = Poll(
         question_id=question.id,
         access_code=_unique_open_access_code(db),
@@ -526,7 +532,9 @@ def open_poll(
         position=_count(db, Poll, Poll.session_id == sess.id),
         show_results=show_results,
         opened_by=opened_by.id,
-        opened_at=utcnow(),
+        opened_at=now,
+        duration_seconds=duration_seconds,
+        closes_at=now + dt.timedelta(seconds=duration_seconds) if duration_seconds else None,
     )
     sess.polls.append(poll)
     db.flush()  # trigger locks the question here
@@ -543,11 +551,13 @@ def create_poll_set(
     *,
     lecture_session: LectureSession | None = None,
     show_results: bool = False,
+    duration_seconds: int | None = 60,
 ) -> list[Poll]:
     """Queue several questions in one lecture as draft polls, in the given order.
 
     The instructor then opens them one at a time with open_draft_poll(); each
-    question is still its own poll, so grading and history work as usual.
+    question is still its own poll, so grading and history work as usual. The
+    time limit defaults to one minute; pass duration_seconds=None for no timer.
     """
     if not is_instructor(db, course, created_by):
         raise NotAllowed("only an instructor of this course can create polls")
@@ -559,7 +569,8 @@ def create_poll_set(
     if sess.course_id != course.id:
         raise HuskyPollError("lecture session belongs to another course")
     start = _count(db, Poll, Poll.session_id == sess.id)
-    polls = [Poll(question_id=q.id, status="draft", position=start + i, show_results=show_results)
+    polls = [Poll(question_id=q.id, status="draft", position=start + i, show_results=show_results,
+                  duration_seconds=duration_seconds)
              for i, q in enumerate(questions)]
     sess.polls.extend(polls)
     db.flush()
@@ -591,6 +602,7 @@ def open_draft_poll(db: Session, poll: Poll, opened_by: User) -> Poll:
     poll.status = "open"
     poll.opened_by = opened_by.id
     poll.opened_at = utcnow()
+    poll.closes_at = (poll.opened_at + dt.timedelta(seconds=poll.duration_seconds) if poll.duration_seconds else None)
     db.flush()  # trigger locks the question here
     db.refresh(poll.question)
     log_event(db, "poll_open", user=opened_by, course=course, poll=poll, question_id=poll.question_id)
@@ -614,7 +626,7 @@ def _unique_open_access_code(db: Session) -> str:
             return code
 
 
-def close_poll(db: Session, poll: Poll, closed_by: User) -> Poll:
+def close_poll(db: Session, poll: Poll, closed_by: User | None) -> Poll:
     if poll.status != "open":
         raise HuskyPollError("poll is not open")
     poll.status = "closed"
@@ -644,10 +656,28 @@ def reopen_poll(db: Session, poll: Poll, reopened_by: User) -> Poll:
         code = _unique_open_access_code(db)
     poll.access_code = code
     poll.status = "open"
+    poll.closes_at = (utcnow() + dt.timedelta(seconds=poll.duration_seconds) if poll.duration_seconds else None)
     poll.closed_at = None
     db.flush()
     log_event(db, "poll_reopen", user=reopened_by, course=course, poll=poll,
               responses=_count(db, Response, Response.poll_id == poll.id))
+    return poll
+
+
+def extend_poll(db: Session, poll: Poll, user: User, seconds: int) -> Poll:
+    """Add time to a timed poll. If it already closed, open it again first."""
+    course = poll.session.course
+    if not is_instructor(db, course, user):
+        raise NotAllowed("only an instructor of this course can add time")
+    if poll.duration_seconds is None and poll.closes_at is None:
+        raise HuskyPollError("this poll has no timer")
+    if poll.status == "closed":
+        reopen_poll(db, poll, user)
+        poll.closes_at = None  # add time from now instead of restarting the full limit
+    base = max(utcnow(), poll.closes_at or utcnow())
+    poll.closes_at = base + dt.timedelta(seconds=seconds)
+    db.flush()
+    log_event(db, "poll_extended", user=user, course=course, poll=poll, seconds=seconds)
     return poll
 
 
@@ -718,6 +748,8 @@ def submit_response(
     course = poll.session.course
     if poll.status != "open":
         raise HuskyPollError("this poll is closed")
+    if poll.closes_at is not None and utcnow() >= poll.closes_at:
+        raise HuskyPollError("time is up for this poll")
     if require_enrollment and not is_enrolled(db, course, student):
         raise NotAllowed("you are not on the roster for this course")
 
@@ -776,12 +808,15 @@ def regrade_poll(db: Session, poll: Poll) -> int:
 # ---------------------------------------------------------------------------
 
 def update_course(db: Session, course: Course, by: User, **changes) -> Course:
-    """Change title / section / correctness points. Only keys that are passed are changed."""
+    """Change term / subject / catalog / title. Only keys that are passed are changed."""
     if not is_instructor(db, course, by):
         raise NotAllowed("only an instructor of this course can change it")
-    for key in ("title", "section", "points_correct"):
+    for key in ("term", "subject", "catalog", "title"):
         if key in changes and changes[key] is not None:
-            setattr(course, key, changes[key])
+            value = changes[key].strip()
+            if not value:
+                raise HuskyPollError(f"{key} cannot be empty")
+            setattr(course, key, value.upper() if key in ("subject", "catalog") else value)
     db.flush()
     log_event(db, "course_update", user=by, course=course, changes=sorted(changes))
     return course
@@ -837,7 +872,7 @@ def move_poll(db: Session, poll: Poll, target: LectureSession) -> Poll:
 
 # Fields that stay editable after a question has been polled (answer key + explanation).
 ANSWER_KEY_FIELDS = ("explanation_md", "explanation_media_id", "text_answer", "numeric_answer", "numeric_tolerance")
-CONTENT_FIELDS = ("type", "body_md", "body_media_id", "bank_id")
+CONTENT_FIELDS = ("type", "body_md", "body_media_id", "bank_id", "tags")
 
 
 def update_question(
@@ -859,7 +894,7 @@ def update_question(
     if unknown:
         raise HuskyPollError(f"unknown field(s): {', '.join(sorted(unknown))}")
     if q.is_locked:
-        blocked = [k for k in CONTENT_FIELDS if k in changes and k != "bank_id"]
+        blocked = [k for k in CONTENT_FIELDS if k in changes and k not in {"bank_id", "tags"}]
         if blocked or options is not None:
             raise HuskyPollError("this question has been polled, so its wording and choices are locked; "
                                  "copy it to make changes (the answer and explanation can still be edited)")
@@ -998,3 +1033,23 @@ def save_media(db: Session, data: bytes, uploaded_by: User, media_dir) -> Media:
                                            size_bytes=len(data), uploaded_by=uploaded_by.id,
                                            created_at=utcnow()).on_conflict_do_nothing())
     return db.scalar(select(Media).where(Media.sha256 == digest))
+
+
+# Lecture Q&A: only current members may read or contribute; archived courses are read-only.
+def post_lecture_message(db: Session, session: LectureSession, by: User, body: str,
+                        *, question: CourseQuestion | None = None) -> CourseQuestion | CourseReply:
+    course = session.course
+    if not (is_instructor(db, course, by) or is_enrolled(db, course, by)):
+        raise NotAllowed("Only course members can post here.")
+    if course.archived_at is not None:
+        raise HuskyPollError("This course is archived. Its Q&A is read-only.")
+    body = body.strip()
+    if not 1 <= len(body) <= 2000:
+        raise HuskyPollError("Enter a question or reply between 1 and 2,000 characters.")
+    if question is not None and question.session_id != session.id:
+        raise NotAllowed("That question does not belong to this lecture.")
+    message = (CourseReply(question_id=question.id, author_id=by.id, body=body)
+               if question is not None else CourseQuestion(course_id=course.id, session_id=session.id, author_id=by.id, body=body))
+    db.add(message)
+    db.flush()
+    return message

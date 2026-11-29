@@ -53,3 +53,6 @@ src/
   components/    layout, login guard, dialogs, question editor, poll pieces, Markdown
   pages/         one file per page; pages/course/ holds the course tabs
 ```
+## Icons
+https://www.svgrepo.com/
+Lecture discussions: `/courses/:courseId/lectures/:sessionId/qa`, accessed through **Lectures → Q&A** by course members. The legacy `/qa` page redirects to Lectures. Instructor controls remain hidden from students. Discussion CSS is isolated in `pages/course/LectureQA.css`.
