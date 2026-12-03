@@ -282,11 +282,11 @@ textarea {
   padding: 8px 10px;
   border-radius: 8px;
   background: transparent;
-  color: var(--red);
+  color: var(--text);
   text-align: left;
 }
 .avatar-signout:hover {
-  background: var(--red-soft);
+  background: var(--subtle);
 }
 .avatar-signout-icon {
   width: 16px;
