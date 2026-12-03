@@ -109,7 +109,6 @@ export default function CoursesPage() {
       <div className="page-head">
         <div>
           <h1>Courses</h1>
-          <p className="subtitle">Hi {user.first_name || user.display_name}. Pick a course to get started.</p>
         </div>
         <div className="row">
           <label className="check small">
