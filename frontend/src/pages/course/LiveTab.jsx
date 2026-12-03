@@ -37,8 +37,8 @@ function CurrentQuestion({ poll, number, total, liveResults, onAddTime, addingTi
         </span>
       </div>
       <QuestionBody question={poll.question} />
-      <ResultsView question={poll.question} results={results} />
-      {poll.status === 'closed' && (
+      <ResultsView question={poll.question} results={results} revealCorrect={poll.show_results} />
+      {poll.status === 'closed' && poll.show_results && (
         <div style={{ marginTop: 14 }}>
           <AnswerKey question={poll.question} />
         </div>
@@ -139,7 +139,7 @@ export default function LiveTab() {
                     disabled={busy}
                     onClick={() => act(() => api.patch(`/polls/${shown.id}`, { show_results: !shown.show_results }))}
                   >
-                    {shown.show_results ? 'Hide results from students' : 'Show results to students'}
+                    {shown.show_results ? 'Hide results' : 'Show results'}
                   </button>
                   {next ? (
                     <button

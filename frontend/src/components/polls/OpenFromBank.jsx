@@ -150,7 +150,7 @@ export default function OpenFromBank({ course, sessions, onOpened, onCancel, ini
       <DurationField value={minutes} onChange={setMinutes} />
       <label className="check">
         <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />
-        Show live results to students
+        Show results
       </label>
       <ErrorBox error={error} />
       <div className="form-actions">

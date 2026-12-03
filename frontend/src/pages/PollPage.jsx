@@ -181,7 +181,7 @@ function InstructorPoll({ poll, setPoll, reloadPoll }) {
             </div>
             <div className="row">
               <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={sharing}>
-                {poll.show_results ? 'Hide results from students' : 'Show results to students'}
+                {poll.show_results ? 'Hide results' : 'Show results'}
               </button>
             </div>
           </div>
@@ -189,11 +189,15 @@ function InstructorPoll({ poll, setPoll, reloadPoll }) {
           <div style={{ marginBottom: 12 }}><SavePollQuestion poll={poll} /></div>
           <QuestionBody question={q} />
           <h3 style={{ marginTop: 8 }}>Results</h3>
-          {results.error ? <ErrorBox error={results.error} /> : <ResultsView question={q} results={r} />}
+          {results.error ? (
+            <ErrorBox error={results.error} />
+          ) : (
+            <ResultsView question={q} results={r} revealCorrect={poll.show_results} />
+          )}
           {!open && (
             <div style={{ marginTop: 16 }}>
               {notice && <div className="alert alert-success">{notice}</div>}
-              <AnswerKey question={q} />
+              {(poll.status === 'draft' || poll.show_results) && <AnswerKey question={q} />}
               <button type="button" className="btn btn-sm" onClick={() => setEditingKey(true)}>
                 Edit answer key / explanation
               </button>
@@ -241,9 +245,10 @@ function InstructorPoll({ poll, setPoll, reloadPoll }) {
 
 function StudentPoll({ poll, reloadPoll }) {
   const q = poll.question
+  const [results, setResults] = useState(null)
   const [expired, setExpired] = useState(false)
 
-  // The instructor may close, reopen or extend this poll while the student is here.
+  // The instructor may close, reopen, extend or share this poll while the student is here.
   useEffect(
     () =>
       connectCourse(poll.course_id, (msg) => {
@@ -256,6 +261,11 @@ function StudentPoll({ poll, reloadPoll }) {
           reloadPoll()
         }
         if (msg.type === 'poll_opened' && msg.poll.id === poll.id) reloadPoll()
+        if (msg.type === 'results' && msg.results.poll_id === poll.id) setResults(msg.results)
+        if (msg.type === 'results_hidden' && msg.poll_id === poll.id) {
+          setResults(null)
+          reloadPoll()
+        }
       }),
     [poll.course_id, poll.id, reloadPoll],
   )
@@ -267,7 +277,7 @@ function StudentPoll({ poll, reloadPoll }) {
           <StatusBadge status={poll.status} />
           <PollCountdown seconds={poll.seconds_remaining} onExpire={() => setExpired(true)} />
         </div>
-        <AnswerForm poll={poll} expired={expired} />
+        <AnswerForm poll={poll} results={results} expired={expired} />
       </div>
     )
   }
