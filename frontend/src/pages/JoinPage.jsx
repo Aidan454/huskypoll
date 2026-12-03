@@ -70,6 +70,14 @@ function LectureQuestions({ poll }) {
       connectCourse(poll.course_id, (msg) => {
         if (msg.type === 'poll_opened' || msg.type === 'poll_closed') reload()
         if (msg.type === 'results') setShared((r) => ({ ...r, [msg.results.poll_id]: msg.results }))
+        if (msg.type === 'results_hidden') {
+          setShared((r) => {
+            const next = { ...r }
+            delete next[msg.poll_id]
+            return next
+          })
+          reload()
+        }
       }),
     [poll.course_id, reload],
   )
@@ -89,7 +97,7 @@ function LectureQuestions({ poll }) {
           <h2>Question {number(current)}</h2>
           <span className="badge badge-open">● Open</span>
         </div>
-        <AnswerForm key={current.id} poll={current} />
+        <AnswerForm key={current.id} poll={current} results={shared[current.id]} />
       </div>
     )
   }

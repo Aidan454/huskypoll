@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { answerText, formatTime, pct } from '../format.js'
-import { useAction } from '../hooks.js'
+import { useAction, useApi } from '../hooks.js'
 import { ErrorBox } from './ui.jsx'
 import Markdown from './Markdown.jsx'
 
@@ -155,14 +155,23 @@ export function AddTimeButton({ onClick, busy = false, title = 'Add 30 seconds' 
 /**
  * A student answers an open poll. Re-submitting while the poll is open changes the answer.
  * `poll` is a PollOut (with my_response); onSaved(myResponse) after each save.
+ * When the instructor shows results, `results` (or the poll's own results endpoint)
+ * marks the correct options, and the student's chosen wrong options.
  */
-export function AnswerForm({ poll, onSaved, expired = false }) {
+export function AnswerForm({ poll, onSaved, expired = false, results }) {
   const q = poll.question
   const mine = poll.my_response
   const [optionIds, setOptionIds] = useState(mine?.option_ids ?? [])
   const [text, setText] = useState(mine?.text_answer ?? '')
   const [num, setNum] = useState(mine?.numeric_answer ?? '')
   const [saved, setSaved] = useState(mine ?? null)
+  const fetched = useApi(!results && poll.show_results ? `/polls/${poll.id}/results` : null)
+  const shown = results ?? (poll.show_results ? fetched.data : undefined)
+  const correctIds = new Set(
+    (shown?.options ?? [])
+      .filter((o) => o.is_correct)
+      .map((o) => o.option_id),
+  )
 
   const [submit, busy, error] = useAction(async () => {
     const body = { option_ids: [] }
@@ -194,21 +203,31 @@ export function AnswerForm({ poll, onSaved, expired = false }) {
       <QuestionBody question={q} />
       {q.type === 'mc_multi' && <p className="small muted">Choose all that apply.</p>}
       {q.type.startsWith('mc') &&
-        q.options.map((o) => (
-          <label key={o.id} className={optionIds.includes(o.id) ? 'choice selected' : 'choice'}>
-            <input
-              type={q.type === 'mc_single' ? 'radio' : 'checkbox'}
-              name="choice"
-              checked={optionIds.includes(o.id)}
-              onChange={() => toggle(o.id)}
-            />
-            <span className="letter">{o.letter}</span>
-            <span className="grow">
-              <Markdown text={o.text_md} />
-              {o.media_url && <img src={o.media_url} alt="" className="question-img" style={{ display: 'block', marginTop: 6 }} />}
-            </span>
-          </label>
-        ))}
+        q.options.map((o) => {
+          const selected = optionIds.includes(o.id)
+          const correct = correctIds.has(o.id)
+          const incorrect = selected && correctIds.size > 0 && !correct
+          return (
+            <label
+              key={o.id}
+              className={['choice', selected && 'selected', correct && 'correct', incorrect && 'incorrect']
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <input
+                type={q.type === 'mc_single' ? 'radio' : 'checkbox'}
+                name="choice"
+                checked={selected}
+                onChange={() => toggle(o.id)}
+              />
+              <span className="letter">{o.letter}</span>
+              <span className="grow">
+                <Markdown text={o.text_md} />
+                {o.media_url && <img src={o.media_url} alt="" className="question-img" style={{ display: 'block', marginTop: 6 }} />}
+              </span>
+            </label>
+          )
+        })}
       {q.type === 'free_text' && (
         <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Your answer" />
       )}
