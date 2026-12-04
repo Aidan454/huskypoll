@@ -1441,3 +1441,19 @@ textarea {
 .image-dropzone.is-dragging { outline: 2px solid var(--blue); outline-offset: 2px; background: var(--blue-soft); }
 .image-dropzone[aria-busy='true'] { opacity: .7; }
 .image-dropzone button:disabled { cursor: wait; }
+
+/* Shared quick-poll and question-set presentation. */
+.poll-individual-answers { margin-top: 28px; }
+.poll-set-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.poll-set-navigation label { min-width: min(100%, 200px); }
+.poll-set-navigation select { display: block; margin-top: 6px; width: 100%; }
+.poll-set-hint { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 899px) {
+  .poll-sidebar:has(.poll-sidebar-slot:empty) { display: none; }
+  .poll-sidebar { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--navy); }
+  .poll-sidebar > .poll-nav { display: none; }
+  .poll-sidebar-info { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .poll-sidebar-code { width: auto; }
+  .poll-sidebar .qr { max-width: 100px; }
+  .poll-sidebar-controls { margin-top: 0; }
+}

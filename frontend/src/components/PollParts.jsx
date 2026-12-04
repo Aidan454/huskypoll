@@ -1,3 +1,4 @@
+import { remainingSeconds } from './polls/countdownTime.js'
 // Pieces shared by the instructor's live view, the student's answer page and history.
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
@@ -112,25 +113,25 @@ export function Mark({ response }) {
   return <span className="badge badge-blue">Answered</span>
 }
 
-/** Seconds left, counted down locally from the server's `seconds_remaining`. */
-function useCountdown(seconds) {
-  const [left, setLeft] = useState(seconds ?? null)
+/** Count from a server snapshot using elapsed monotonic time, including time off-screen. */
+function useCountdown(seconds, receivedAt) {
+  const [anchor] = useState(() => receivedAt ?? performance.now())
+  const [left, setLeft] = useState(() => remainingSeconds(seconds, anchor))
   useEffect(() => {
-    if (left === null || left <= 0) return
-    const timer = setTimeout(() => setLeft((s) => (s === null ? s : Math.max(0, s - 1))), 1000)
-    return () => clearTimeout(timer)
-  }, [left])
+    if (seconds === null || seconds === undefined) return
+    const timer = setInterval(() => setLeft(remainingSeconds(seconds, anchor)), 1000)
+    return () => clearInterval(timer)
+  }, [seconds, anchor])
   return left
 }
 
-/** "⏱ 4:32", amber in the last minute, red once the time is up. */
-export function PollCountdown({ seconds, onExpire }) {
-  // Remount when the server sends a new deadline, so its value wins over the local countdown.
-  return <Countdown key={seconds ?? 'none'} seconds={seconds} onExpire={onExpire} />
+/** Re-anchor only when a fresh server snapshot arrives, never just from browsing. */
+export function PollCountdown({ seconds, receivedAt, onExpire }) {
+  return <Countdown key={`${seconds ?? 'none'}:${receivedAt ?? 'local'}`} seconds={seconds} receivedAt={receivedAt} onExpire={onExpire} />
 }
 
-function Countdown({ seconds, onExpire }) {
-  const left = useCountdown(seconds)
+function Countdown({ seconds, receivedAt, onExpire }) {
+  const left = useCountdown(seconds, receivedAt)
   useEffect(() => {
     if (left === 0) onExpire?.()
   }, [left, onExpire])

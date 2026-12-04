@@ -68,7 +68,7 @@ const router = createBrowserRouter(
                 { path: 'history', element: <StudentHistory /> },
                 { path: 'qa', element: <LegacyQaRedirect /> },
                 { path: 'lectures/:sessionId/qa', element: <LectureQA /> },
-                { path: 'live', element: <LiveTab /> },
+                { path: 'live', element: <LiveTab />, handle: { hideHeader: true } },
                 { path: 'lectures', element: <LecturesTab /> },
                 { path: 'roster', element: <RosterTab /> },
                 { path: 'staff', element: <StaffTab /> },
