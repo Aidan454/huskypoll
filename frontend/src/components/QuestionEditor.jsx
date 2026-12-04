@@ -12,6 +12,16 @@ import { parseTags } from './questionSearch.js'
 import { studentPreviewQuestion } from './polls/studentPreview.js'
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const MC_TYPES = ['mc_single', 'mc_multi']
+
+function isMultipleChoice(type) {
+  return MC_TYPES.includes(type)
+}
+
+/** One correct choice (or none) is single-answer; several become multi-select. */
+function mcTypeFor(options) {
+  return options.filter((o) => o.is_correct).length > 1 ? 'mc_multi' : 'mc_single'
+}
 
 function emptyForm() {
   return {
@@ -32,7 +42,8 @@ function emptyForm() {
 
 function formFromQuestion(q) {
   return {
-    type: q.type,
+    // Keep the stored type in step with the answer key even for legacy rows.
+    type: isMultipleChoice(q.type) ? mcTypeFor(q.options) : q.type,
     body_md: q.body_md,
     options: q.options.map((o) => ({ id: o.id, text_md: o.text_md, is_correct: Boolean(o.is_correct) })),
     explanation_md: q.explanation_md ?? '',
@@ -61,30 +72,25 @@ export default function QuestionEditor({ question, onSubmit, submitLabel = 'Save
   const [previewOpen, setPreviewOpen] = useState(false)
   const [formError, setFormError] = useState(null)
 
-  const isMc = form.type === 'mc_single' || form.type === 'mc_multi'
+  const isMc = isMultipleChoice(form.type)
+  const typeValue = isMc ? 'mc' : form.type
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   function setOption(i, patch) {
     setForm((f) => {
-      let options = f.options.map((o, j) => (j === i ? { ...o, ...patch } : o))
-      // single answer: ticking one option clears the others
-      if (patch.is_correct && f.type === 'mc_single') {
-        options = options.map((o, j) => (j === i ? o : { ...o, is_correct: false }))
-      }
-      return { ...f, options }
+      const options = f.options.map((o, j) => (j === i ? { ...o, ...patch } : o))
+      // Keep the type consistent with the answer key so the student view
+      // (and the preview) uses radio buttons or checkboxes accordingly.
+      return { ...f, options, type: isMultipleChoice(f.type) ? mcTypeFor(options) : f.type }
     })
   }
 
   function changeType(e) {
     const type = e.target.value
-    setForm((f) => {
-      let options = f.options
-      if (type === 'mc_single') {
-        const first = options.findIndex((o) => o.is_correct)
-        options = options.map((o, j) => ({ ...o, is_correct: j === first }))
-      }
-      return { ...f, type, options }
-    })
+    setForm((f) => ({
+      ...f,
+      type: type === 'mc' ? mcTypeFor(f.options) : type,
+    }))
   }
 
   function submit(e) {
@@ -132,7 +138,7 @@ export default function QuestionEditor({ question, onSubmit, submitLabel = 'Save
         </div>
       )}
       <Field label="Question type">
-        <select value={form.type} onChange={changeType} disabled={locked}>
+        <select value={typeValue} onChange={changeType} disabled={locked}>
           {Object.entries(QUESTION_TYPES).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
@@ -154,7 +160,7 @@ export default function QuestionEditor({ question, onSubmit, submitLabel = 'Save
 
       {isMc && (
         <div className="field">
-          <span>Choices — tick the correct {form.type === 'mc_single' ? 'answer' : 'answers'} (optional)</span>
+          <span>Choices — tick the correct answer(s) (optional)</span>
           {form.options.map((o, i) => (
             <div className="option-edit" key={o.id ?? `new-${i}`}>
               <span className="letter">{LETTERS[i] ?? i + 1}</span>
@@ -166,17 +172,10 @@ export default function QuestionEditor({ question, onSubmit, submitLabel = 'Save
               />
               <label className="check small">
                 <input
-                  type={form.type === 'mc_single' ? 'radio' : 'checkbox'}
+                  type="checkbox"
                   name="correct"
                   checked={o.is_correct}
                   onChange={(e) => setOption(i, { is_correct: e.target.checked })}
-                  onClick={(e) => {
-                    // let a ticked radio be unticked (no answer key)
-                    if (form.type === 'mc_single' && o.is_correct) {
-                      e.preventDefault()
-                      setOption(i, { is_correct: false })
-                    }
-                  }}
                 />
                 Correct
               </label>

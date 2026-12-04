@@ -11,7 +11,10 @@ export function parseTags(text) {
 export function matchesQuestion(q, search, tags, type = '') {
   const text = [q.body_md, q.explanation_md, q.text_answer, q.numeric_answer, ...(q.tags || []),
     ...q.options.map((o) => o.text_md)].join(' ').toLowerCase()
-  return (!type || q.type === type) && search.toLowerCase().split(/\s+/).filter(Boolean).every((word) => text.includes(word)) &&
+  const typeMatch = !type || (type === 'mc'
+    ? q.type === 'mc_single' || q.type === 'mc_multi'
+    : q.type === type)
+  return typeMatch && search.toLowerCase().split(/\s+/).filter(Boolean).every((word) => text.includes(word)) &&
     tags.every((tag) => (q.tags || []).some((t) => t.toLowerCase() === tag.toLowerCase()))
 }
 

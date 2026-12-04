@@ -323,6 +323,8 @@ def test_quick_poll_then_add_answer_and_regrade(lecture):
     r = prof.patch(f"/questions/{qid}", json={"correct_option_ids": [b]}).json()
     assert r["responses_regraded"] == 2
     assert ann.get(f"/courses/{cid}/history").json()[0]["poll"]["my_response"]["is_correct"] is True
+    # Adding a second correct answer switches students from radios to checkboxes.
+    assert prof.patch(f"/questions/{qid}", json={"correct_option_ids": [a, b]}).json()["question"]["type"] == "mc_multi"
     # Editable copy
     copy = prof.post(f"/questions/{qid}/copy").json()
     assert copy["copied_from_id"] == qid and not copy["is_locked"]

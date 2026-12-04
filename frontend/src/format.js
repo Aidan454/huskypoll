@@ -1,14 +1,22 @@
 // Display helpers shared by the pages.
 
+// One entry in the question editor: single- vs multi-answer is decided by the
+// answer key (one ticked choice -> radio buttons, several -> checkboxes).
 export const QUESTION_TYPES = {
-  mc_single: 'Multiple choice (one answer)',
-  mc_multi: 'Multiple choice (several answers)',
+  mc: 'Multiple choice',
   free_text: 'Short text',
   numeric: 'Number',
 }
 
+// Filter values: "mc" matches both stored multiple-choice types.
+export const QUESTION_TYPE_FILTERS = {
+  mc: 'Multiple choice',
+  free_text: 'Text',
+  numeric: 'Number',
+}
+
 export const QUESTION_TYPE_SHORT = {
-  mc_single: 'Single choice',
+  mc_single: 'Multiple choice',
   mc_multi: 'Multiple choice',
   free_text: 'Text',
   numeric: 'Number',
