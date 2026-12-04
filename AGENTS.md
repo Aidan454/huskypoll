@@ -222,4 +222,4 @@ Roster uploads support `preview=true` on the import endpoint. Preview must remai
 
 ## Question library
 
-`/library` aggregates accessible bank questions; retain existing collections and course sharing. Tags live on questions and are hidden from student poll payloads while answers are hidden. Save-to-bank must copy, never move or edit a poll question. Archive v1 uses ZIP + JSON and images; validate bounded entries before writes, never extract uploaded paths, and never overwrite questions by tag. The additive tags migration is `a2b3c4d5e6f7`.
+`/library` aggregates accessible bank questions; retain existing collections and course sharing. Tags live on questions and are hidden from student poll payloads while answers are hidden. Save-to-bank (the **Save to bank** button in a course's All polls list, hidden once the question is in a bank or copied into your personal one) must copy, never move or edit a poll question. Archive v1 uses ZIP + JSON and images; validate bounded entries before writes, never extract uploaded paths, and never overwrite questions by tag. The additive tags migration is `a2b3c4d5e6f7`.

@@ -477,6 +477,22 @@ def copy_bank(db: Session, source: QuestionBank, owner: User, *, name: str, cour
     return bank
 
 
+def personal_bank_question_ids(db: Session, user: User) -> set[int]:
+    """Question ids already in the user's personal "My questions" bank.
+
+    Includes the bank questions themselves and the poll questions they were copied
+    from, matching the duplicate check in POST /polls/{id}/save-to-bank. Read-only:
+    it never creates the bank.
+    """
+    bank_id = db.scalar(select(QuestionBank.id).where(
+        QuestionBank.owner_id == user.id, QuestionBank.course_id.is_(None),
+        QuestionBank.name == "My questions").order_by(QuestionBank.id))
+    if bank_id is None:
+        return set()
+    rows = db.execute(select(Question.id, Question.copied_from_id).where(Question.bank_id == bank_id)).all()
+    return {qid for qid, _ in rows} | {source for _, source in rows if source is not None}
+
+
 # ---------------------------------------------------------------------------
 # Lecture sessions and polls
 # ---------------------------------------------------------------------------

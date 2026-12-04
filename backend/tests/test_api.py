@@ -1038,6 +1038,7 @@ def test_library_tags_permissions_and_poll_copy(lecture):
     assert ann.patch(f"/questions/{q['id']}", json={"tags": ["Bad"]}).status_code == 404
     # Save a quick poll without moving or editing the original question or responses.
     poll = prof.post(f"/courses/{cid}/polls", json={"question_id": lecture["q"]["id"]}).json()
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
     assert ann.post(f"/polls/{poll['id']}/save-to-bank", json={}).status_code == 403
     saved = prof.post(f"/polls/{poll['id']}/save-to-bank", json={"tags": ["Lect 3.5"]})
     assert saved.status_code == 201
@@ -1045,6 +1046,10 @@ def test_library_tags_permissions_and_poll_copy(lecture):
     assert copy["id"] != lecture["q"]["id"] and not copy["is_locked"]
     assert copy["copied_from_id"] == lecture["q"]["id"]
     assert prof.post(f"/polls/{poll['id']}/save-to-bank", json={}).status_code == 409
+    # The polls list hides the save button for the person who saved, not for their colleagues.
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is True
+    assert lecture["ta"].get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
+    assert ann.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
     assert ann.get(f"/polls/{poll['id']}").json()["question"]["tags"] == []
     assert prof.patch(f"/questions/{copy['id']}", json={"body_md": "Edited bank copy"}).status_code == 200
     original = prof.get(f"/polls/{poll['id']}").json()["question"]
@@ -1052,6 +1057,20 @@ def test_library_tags_permissions_and_poll_copy(lecture):
     assert original["bank_id"] is None
     assert prof.patch(f"/questions/{lecture['q']['id']}", json={"tags": ["Topic"]}).status_code == 200
     assert prof.patch(f"/questions/{lecture['q']['id']}", json={"body_md": "Changed"}).status_code == 400
+
+
+def test_poll_saved_to_bank_flag_for_bank_questions(lecture):
+    prof, cid = lecture["prof"], lecture["cid"]
+    # Opened from a bank: the question keeps its bank_id, even when the bank isn't
+    # the instructor's personal "My questions" bank.
+    bank = prof.post("/banks", json={"name": "Course bank", "course_id": cid}).json()
+    bank_q = prof.post("/questions", json={"type": "free_text", "body_md": "From a course bank",
+                                           "bank_id": bank["id"]}).json()
+    prof.post(f"/courses/{cid}/polls", json={"question_id": bank_q["id"]})
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is True
+    # A quick poll written in lecture is not in any bank yet.
+    prof.post(f"/courses/{cid}/polls/quick", json={"type": "free_text", "body_md": "Written in class"})
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
 
 
 @pytest.mark.parametrize("tags", [[""], ["x" * 81], ["tag"] * 21, [3], "Lect 2.3"])
