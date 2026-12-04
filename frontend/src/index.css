@@ -326,14 +326,6 @@ textarea {
   color: var(--muted);
   margin: 4px 0 0;
 }
-.crumbs {
-  font-size: 14px;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-.crumbs a {
-  color: var(--muted);
-}
 
 /* ---------- poll page frame ---------- */
 .poll-shell {
@@ -1318,9 +1310,9 @@ textarea {
   h1 {
     font-size: 23px;
   }
-  .page {
+  /* .page {
     padding-top: 20px;
-  }
+  } */
   .page:has(.tabs-student) {
     padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }

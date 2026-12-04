@@ -152,9 +152,6 @@ export default function CourseLayout() {
 
   return (
     <main className="page">
-      <div className="crumbs">
-        <Link to="/courses">Courses</Link> / {c.subject} {c.catalog}
-      </div>
       <div className="page-head">
         <div>
           <h1>

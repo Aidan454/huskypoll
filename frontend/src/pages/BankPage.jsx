@@ -65,9 +65,6 @@ export default function BankPage() {
 
   return (
     <main className="page">
-      <div className="crumbs">
-        <Link to="/banks">Question banks</Link>
-      </div>
       <Loaded state={bank}>
         {(b) => (
           <>
