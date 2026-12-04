@@ -149,6 +149,8 @@ export default function CourseLayout() {
     )
   }
   const c = data
+  // Presentation routes use the same full-width frame as a standalone poll.
+  if (pathname.replace(/\/$/, '').endsWith('/live')) return <Outlet context={{ course: c, reloadCourse: course.reload }} />
 
   return (
     <main className="page">

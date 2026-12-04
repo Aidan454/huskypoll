@@ -77,3 +77,11 @@ Use comma-separated tags such as `Lect 2.3, Recursion`. Click existing tags to r
 **Export ZIP** downloads a versioned `manifest.json` plus referenced images. **Import ZIP** validates and previews the question/image counts before confirmation, adds unlocked questions, skips exact duplicates, and never overwrites existing questions. Images and answer keys travel with the archive. Limits: 1000 questions, 50 MB ZIP, 100 MB expanded, 10 MB per image. Only PNG, JPEG, GIF and WebP are supported, matching existing image uploads. Exported archives contain answer keys and are for instructors.
 
 Existing databases need `alembic upgrade head` from `backend/` (then restart the backend). The additive tags migration preserves all existing content. No new runtime dependencies are needed.
+
+### Consistent poll presentation
+
+Quick polls, single bank questions, and multi-question sets share the same instructor presentation and left-hand QR/control rail (stacked above the question on small screens). Sets include Previous/Next arrows and a question selector. Navigation only changes the instructor view; use **Open poll** to start/reopen the selected question. Opening it closes any other live question in the set first, keeps recorded answers, and reuses the existing code behavior. A live-question hint links back to the question students are currently answering. Selected questions survive refresh, completed sets remain reviewable, and queued questions can still be removed. The individual-answer section has a separate 28px gap below results.
+
+Countdowns retain the elapsed time from their server response when browsing away and back; a fresh response after extending or reopening a poll updates the countdown.
+
+Navigation and countdown regression checks: `node --test frontend/src/components/polls/pollSetNavigation.test.js frontend/src/components/polls/countdownTime.test.js`. No database migration or new dependencies are needed.
