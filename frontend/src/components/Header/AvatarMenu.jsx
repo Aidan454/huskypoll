@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { initials } from '../../format.js'
 import { useAuth } from '../../hooks.js'
 import ThemeToggle from '../ThemeToggle.jsx'
+import { RoleBadge } from '../ui.jsx'
 
 /** Avatar button with the account details, theme switch and sign-out menu. */
 export default function AvatarMenu() {
@@ -62,6 +63,7 @@ export default function AvatarMenu() {
               {user?.email && <div className="avatar-detail">{user.email}</div>}
               {user?.net_id && <div className="avatar-detail">NetID: {user.net_id}</div>}
             </div>
+            <RoleBadge role={user?.role} />
           </div>
           <div className="avatar-divider" />
           <ThemeToggle />

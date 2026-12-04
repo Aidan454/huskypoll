@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api.js'
-import { ErrorBox, Field, Loaded, Modal, RoleBadge } from '../components/ui.jsx'
+import { ErrorBox, Field, Loaded, Modal} from '../components/ui.jsx'
 import { canTeach, isStaff } from '../format.js'
 import { useAction, useApi, useAuth } from '../hooks.js'
 
@@ -12,7 +12,6 @@ function CourseCard({ course }) {
         <span className="course-code">
           {course.subject} {course.catalog}
         </span>
-        <RoleBadge role={course.my_role} />
       </div>
       <p className="course-title">{course.title}</p>
       <div className="row small muted">
@@ -109,7 +108,6 @@ export default function CoursesPage() {
       <div className="page-head">
         <div>
           <h1>Courses</h1>
-          <p className="subtitle">Hi {user.first_name || user.display_name}. Pick a course to get started.</p>
         </div>
         <div className="row">
           <label className="check small">

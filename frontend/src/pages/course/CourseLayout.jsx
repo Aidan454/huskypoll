@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
-import { ErrorBox, Loading, RoleBadge } from '../../components/ui.jsx'
+import { ErrorBox, Loading} from '../../components/ui.jsx'
 import { isStaff } from '../../format.js'
 import { useApi } from '../../hooks.js'
 
@@ -152,16 +152,13 @@ export default function CourseLayout() {
 
   return (
     <main className="page">
-      <div className="crumbs">
-        <Link to="/courses">Courses</Link> / {c.subject} {c.catalog}
-      </div>
       <div className="page-head">
         <div>
           <h1>
             {c.subject} {c.catalog}: {c.title}
           </h1>
           <p className="subtitle">
-            {c.term} <RoleBadge role={c.my_role} /> {c.archived_at && <span className="badge">Archived</span>}
+            {c.term} {c.archived_at && <span className="badge">Archived</span>}
           </p>
         </div>
       </div>
