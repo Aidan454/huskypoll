@@ -5,7 +5,6 @@ import { api } from '../../api.js'
 import PollControls from '../PollControls/PollControls.jsx'
 import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
 import QuestionEditor from '../QuestionEditor.jsx'
-import SavePollQuestion from './SavePollQuestion.jsx'
 import { ErrorBox, Loaded, Modal, StatusBadge } from '../ui.jsx'
 import { answerText, formatDateTime, pct, QUESTION_TYPE_SHORT } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
@@ -185,7 +184,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
             </div>
           </div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
-          <div style={{ marginBottom: 12 }}><SavePollQuestion poll={poll} /></div>
           <QuestionBody question={q} />
           <h3 style={{ marginTop: 8 }}>Results</h3>
           {results.error ? (

@@ -70,7 +70,7 @@ Roster name columns: CSV and XLSX accept either combined `Name` (`Last, First`) 
 
 ## Question bank workspace
 
-Open **Question banks** for a single searchable list of reusable questions. Existing collections and course sharing remain under **Manage existing collections**; no banks are merged or deleted. Create a question directly, or use **Save to question bank** on an instructor poll to save an editable copy while preserving the poll and its responses.
+Open **Question banks** for a single searchable list of reusable questions. Existing collections and course sharing remain under **Manage existing collections**; no banks are merged or deleted. Create a question directly, or use **Save to bank** on a row in the course's **All polls** list to save an editable copy while preserving the poll and its responses. The button is hidden once the question is in a question bank.
 
 Use comma-separated tags such as `Lect 2.3, Recursion`. Click existing tags to reuse them in the editor, or filter the question list by tags. Multiple selected tags mean all must match. Keyword search matches question text, choices, answer/explanation text and tags; type filters narrow the results. The poll's question-bank picker supports the same text/tag search and retains selected question order when filters change.
 

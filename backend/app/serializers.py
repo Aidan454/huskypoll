@@ -41,7 +41,8 @@ def course_out(c: Course, role: str | None) -> s.CourseOut:
     )
 
 
-def question_out(settings: Settings, q: Question, *, reveal: bool = True) -> s.QuestionOut:
+def question_out(settings: Settings, q: Question, *, reveal: bool = True,
+                 saved_to_bank: bool = False) -> s.QuestionOut:
     """reveal=False hides the answer key (students, while the poll is open)."""
     db = Session.object_session(q)
     def murl(media_id):
@@ -55,6 +56,7 @@ def question_out(settings: Settings, q: Question, *, reveal: bool = True) -> s.Q
         tags=(q.tags or []) if reveal else [],
         is_locked=q.is_locked,
         copied_from_id=q.copied_from_id if reveal else None,
+        saved_to_bank=saved_to_bank if reveal else False,
         explanation_md=q.explanation_md if reveal else None,
         explanation_media_url=murl(q.explanation_media_id) if reveal else None,
         text_answer=q.text_answer if reveal else None,
@@ -73,7 +75,7 @@ def my_response_out(r: Response, *, reveal: bool) -> s.MyResponseOut:
 
 
 def poll_out(settings: Settings, poll: Poll, *, is_instructor: bool,
-             my_response: Response | None = None) -> s.PollOut:
+             my_response: Response | None = None, saved_to_bank: bool = False) -> s.PollOut:
     # Students see the answer key and their marks only once the poll is closed.
     reveal = is_instructor or poll.status == "closed"
     open_ = poll.status == "open"
@@ -87,7 +89,7 @@ def poll_out(settings: Settings, poll: Poll, *, is_instructor: bool,
         position=poll.position, show_results=poll.show_results,
         opened_at=poll.opened_at, closed_at=poll.closed_at,
         duration_seconds=poll.duration_seconds, closes_at=poll.closes_at, seconds_remaining=remaining,
-        question=question_out(settings, poll.question, reveal=reveal),
+        question=question_out(settings, poll.question, reveal=reveal, saved_to_bank=saved_to_bank),
         my_response=my_response_out(my_response, reveal=reveal) if my_response else None,
     )
 
