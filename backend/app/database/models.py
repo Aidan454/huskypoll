@@ -102,6 +102,7 @@ INSTRUCTOR_ROLES = ("owner", "instructor", "ta")
 ENROLLMENT_SOURCES = ("import", "manual", "self")
 ENROLLMENT_STATUSES = ("active", "dropped")
 QUESTION_TYPES = ("mc_single", "mc_multi", "free_text", "numeric")
+MULTIPLE_CHOICE_TYPES = ("mc_single", "mc_multi")
 POLL_STATUSES = ("draft", "open", "closed")
 
 

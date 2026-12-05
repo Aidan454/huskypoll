@@ -17,6 +17,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, aliased
 
 from .models import (
+    MULTIPLE_CHOICE_TYPES,
     ROLE_RANK,
     USER_ROLES,
     Course,
@@ -418,10 +419,11 @@ def create_question(
 
     A quick in-lecture question can leave the answer out and have it added later.
     """
-    if type in ("mc_single", "mc_multi") and len(options) < 2:
-        raise HuskyPollError("multiple-choice questions need at least two options")
-    if type == "mc_single" and sum(1 for _, ok in options if ok) > 1:
-        raise HuskyPollError("single-answer question can have at most one correct option")
+    if type in MULTIPLE_CHOICE_TYPES:
+        if len(options) < 2:
+            raise HuskyPollError("multiple-choice questions need at least two options")
+        # One correct answer means radio buttons for students; several means checkboxes.
+        type = "mc_multi" if sum(1 for _, ok in options if ok) > 1 else "mc_single"
     q = Question(
         author_id=author.id,
         bank_id=bank.id if bank else None,
@@ -710,7 +712,7 @@ def grade(
     numeric_answer: float | None = None,
 ) -> bool | None:
     """True/False if the question has an answer key, None if it does not."""
-    if question.type in ("mc_single", "mc_multi"):
+    if question.type in MULTIPLE_CHOICE_TYPES:
         correct = {o.id for o in question.options if o.is_correct}
         if not correct:
             return None
@@ -755,7 +757,7 @@ def submit_response(
 
     q = poll.question
     valid = {o.id for o in q.options}
-    if q.type in ("mc_single", "mc_multi"):
+    if q.type in MULTIPLE_CHOICE_TYPES:
         if not option_ids or not set(option_ids) <= valid:
             raise HuskyPollError("choose one of the listed options")
         if q.type == "mc_single" and len(set(option_ids)) != 1:
@@ -901,9 +903,8 @@ def update_question(
 
     for key, value in changes.items():
         setattr(q, key, value)
-    new_type = q.type
     if options is not None:
-        if new_type in ("mc_single", "mc_multi") and len(options) < 2:
+        if q.type in MULTIPLE_CHOICE_TYPES and len(options) < 2:
             raise HuskyPollError("multiple-choice questions need at least two options")
         q.options.clear()
         db.flush()
@@ -914,11 +915,13 @@ def update_question(
             raise HuskyPollError("correct_option_ids must be options of this question")
         for o in q.options:
             o.is_correct = o.id in ids
-    if new_type == "mc_single" and sum(1 for o in q.options if o.is_correct) > 1:
-        raise HuskyPollError("single-answer question can have at most one correct option")
-    if new_type in ("mc_single", "mc_multi") and len(q.options) < 2:
-        raise HuskyPollError("multiple-choice questions need at least two options")
-    if new_type != "numeric" and (q.numeric_answer is not None or q.numeric_tolerance is not None):
+    if q.type in MULTIPLE_CHOICE_TYPES:
+        if len(q.options) < 2:
+            raise HuskyPollError("multiple-choice questions need at least two options")
+        # Students see radio buttons for one correct answer and checkboxes for several,
+        # so the stored type follows the answer key (also when editing a locked poll).
+        q.type = "mc_multi" if sum(1 for o in q.options if o.is_correct) > 1 else "mc_single"
+    if q.type != "numeric" and (q.numeric_answer is not None or q.numeric_tolerance is not None):
         q.numeric_answer = q.numeric_tolerance = None
     db.flush()
 
@@ -948,7 +951,7 @@ def poll_results(db: Session, poll: Poll) -> dict:
     q = poll.question
     total = _count(db, Response, Response.poll_id == poll.id)
     result: dict = {"poll_id": poll.id, "status": poll.status, "responses": total}
-    if q.type in ("mc_single", "mc_multi"):
+    if q.type in MULTIPLE_CHOICE_TYPES:
         votes = dict(db.execute(
             select(ResponseChoice.option_id, func.count())
             .join(Response, Response.id == ResponseChoice.response_id)

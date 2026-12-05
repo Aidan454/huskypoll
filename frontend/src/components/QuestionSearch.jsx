@@ -1,5 +1,5 @@
 import { parseTags } from './questionSearch.js'
-import { QUESTION_TYPE_SHORT } from '../format.js'
+import { QUESTION_TYPE_FILTERS } from '../format.js'
 import './QuestionBank.css'
 
 export function TagEditor({ value, onChange, suggestions = [] }) {
@@ -27,7 +27,7 @@ export default function QuestionSearch({ questions, search, setSearch, selectedT
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Question text, Lect 2.3, keywords…" />
       </label>
       {setType && <label>Question type<select value={type} onChange={(e) => setType(e.target.value)}>
-        <option value="">All types</option>{Object.entries(QUESTION_TYPE_SHORT).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <option value="">All types</option>{Object.entries(QUESTION_TYPE_FILTERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>}
     </div>
     {tags.length > 0 && <details open>

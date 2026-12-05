@@ -336,6 +336,9 @@ def test_locked_question_cannot_be_reworded_but_answer_can_change(db, course_set
     prof, course, _s1, _s2, q = course_setup
     _poll = svc.open_poll(db, course, q, prof)
     _fails(db, "UPDATE questions SET body_md = 'changed' WHERE id = :id", {"id": q.id}, match="locked")
+    _fails(db, "UPDATE questions SET type = 'free_text' WHERE id = :id", {"id": q.id}, match="locked")
+    db.execute(text("UPDATE questions SET type = 'mc_multi' WHERE id = :id"), {"id": q.id})
+    db.execute(text("UPDATE questions SET type = 'mc_single' WHERE id = :id"), {"id": q.id})
     _fails(db, "UPDATE question_options SET text_md = 'x' WHERE question_id = :id", {"id": q.id}, match="locked")
     _fails(db, "INSERT INTO question_options (question_id, position, text_md, is_correct) VALUES (:id, 9, 'x', 0)",
            {"id": q.id}, match="locked")
@@ -359,6 +362,27 @@ def test_add_answer_after_poll_and_regrade(db, course_setup):
     db.flush()
     assert svc.regrade_poll(db, poll) == 2
     assert sorted(r.is_correct for r in poll.responses) == [False, True]
+
+
+def test_multiple_choice_type_follows_the_answer_key(db, course_setup):
+    prof, course, s1, _s2, q = course_setup
+    # The editor sends one type now; the server derives it from the answer key.
+    single = svc.create_question(db, prof, type="mc_multi", body_md="one right",
+                                 options=[("a", True), ("b", False)])
+    assert single.type == "mc_single"
+    multi = svc.create_question(db, prof, type="mc_single", body_md="two right",
+                                options=[("a", True), ("b", True)])
+    assert multi.type == "mc_multi"
+
+    # Editing a locked poll's answer key switches the students' input control.
+    poll = svc.open_poll(db, course, q, prof)
+    svc.submit_response(db, poll, s1, option_ids=[q.options[1].id])
+    svc.close_poll(db, poll, prof)
+    assert q.type == "mc_single"
+    svc.update_question(db, q, correct_option_ids=[q.options[0].id, q.options[1].id])
+    assert q.type == "mc_multi"
+    svc.update_question(db, q, correct_option_ids=[q.options[1].id])
+    assert q.type == "mc_single"
 
 
 def test_db_rejects_response_to_closed_poll_even_without_service(db, course_setup):
