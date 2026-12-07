@@ -225,7 +225,8 @@ def test_full_lecture_flow(lecture):
     assert res["responses"] == 2 and {o["option_id"]: o["votes"] for o in res["options"]} == {wrong: 1, right: 1}
     assert ann.get(f"/polls/{poll['id']}/results").status_code == 403
     prof.patch(f"/polls/{poll['id']}", json={"show_results": True})
-    assert ann.get(f"/polls/{poll['id']}/results").status_code == 200
+    shared = ann.get(f"/polls/{poll['id']}/results").json()
+    assert {o["option_id"]: o["is_correct"] for o in shared["options"]} == {wrong: False, right: True}
     assert len(prof.get(f"/polls/{poll['id']}/responses").json()) == 2
 
     # Close; late answers refused; history reveals answer and mark
@@ -235,9 +236,10 @@ def test_full_lecture_flow(lecture):
     hist = ann.get(f"/courses/{cid}/history").json()
     assert hist[0]["answered"] and hist[0]["poll"]["my_response"]["is_correct"] is True
     assert hist[0]["poll"]["question"]["explanation_md"] == "Arithmetic."
-    # Participation is earned for answering, whether or not the answer was correct.
+    # Correctness is reported for the student's History stat, but points come only from answering.
     assert ann.get(f"/courses/{cid}/my-participation").json() == {
-        "polls": 1, "answered": 1, "correct": 0, "points": 1.0, "points_possible": 1.0}
+        "polls": 1, "answered": 1, "correct": 1, "points": 1.0, "points_possible": 1.0,
+        "days": 1, "days_answered": 1}
 
     # Reopen: students only, answers hidden again, late answers accepted, then close again
     assert ann.post(f"/polls/{poll['id']}/reopen").status_code in (403, 404)
@@ -321,6 +323,8 @@ def test_quick_poll_then_add_answer_and_regrade(lecture):
     r = prof.patch(f"/questions/{qid}", json={"correct_option_ids": [b]}).json()
     assert r["responses_regraded"] == 2
     assert ann.get(f"/courses/{cid}/history").json()[0]["poll"]["my_response"]["is_correct"] is True
+    # Adding a second correct answer switches students from radios to checkboxes.
+    assert prof.patch(f"/questions/{qid}", json={"correct_option_ids": [a, b]}).json()["question"]["type"] == "mc_multi"
     # Editable copy
     copy = prof.post(f"/questions/{qid}/copy").json()
     assert copy["copied_from_id"] == qid and not copy["is_locked"]
@@ -456,6 +460,17 @@ def test_websocket_live_updates(lecture):
         ann.post(f"/polls/{poll['id']}/responses", json={"option_ids": [q["options"][1]["id"]]})
         msg = prof_ws.receive_json()
         assert msg["type"] == "results" and msg["results"]["responses"] == 1
+
+        # Showing results sends the answer key to students; hiding it tells them to stop.
+        prof.patch(f"/polls/{poll['id']}", json={"show_results": True})
+        for ws in (prof_ws, ann_ws):
+            msg = ws.receive_json()
+            assert msg["type"] == "results"
+            assert any(o["is_correct"] for o in msg["results"]["options"])
+        prof.patch(f"/polls/{poll['id']}", json={"show_results": False})
+        for ws in (prof_ws, ann_ws):
+            assert ws.receive_json() == {"type": "results_hidden", "poll_id": poll["id"]}
+        assert prof_ws.receive_json()["type"] == "results"  # instructors still get live counts
 
         prof.post(f"/polls/{poll['id']}/close")
         assert prof_ws.receive_json() == {"type": "poll_closed", "poll_id": poll["id"], "reason": "manual"}
@@ -1025,6 +1040,7 @@ def test_library_tags_permissions_and_poll_copy(lecture):
     assert ann.patch(f"/questions/{q['id']}", json={"tags": ["Bad"]}).status_code == 404
     # Save a quick poll without moving or editing the original question or responses.
     poll = prof.post(f"/courses/{cid}/polls", json={"question_id": lecture["q"]["id"]}).json()
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
     assert ann.post(f"/polls/{poll['id']}/save-to-bank", json={}).status_code == 403
     saved = prof.post(f"/polls/{poll['id']}/save-to-bank", json={"tags": ["Lect 3.5"]})
     assert saved.status_code == 201
@@ -1032,6 +1048,10 @@ def test_library_tags_permissions_and_poll_copy(lecture):
     assert copy["id"] != lecture["q"]["id"] and not copy["is_locked"]
     assert copy["copied_from_id"] == lecture["q"]["id"]
     assert prof.post(f"/polls/{poll['id']}/save-to-bank", json={}).status_code == 409
+    # The polls list hides the save button for the person who saved, not for their colleagues.
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is True
+    assert lecture["ta"].get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
+    assert ann.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
     assert ann.get(f"/polls/{poll['id']}").json()["question"]["tags"] == []
     assert prof.patch(f"/questions/{copy['id']}", json={"body_md": "Edited bank copy"}).status_code == 200
     original = prof.get(f"/polls/{poll['id']}").json()["question"]
@@ -1039,6 +1059,20 @@ def test_library_tags_permissions_and_poll_copy(lecture):
     assert original["bank_id"] is None
     assert prof.patch(f"/questions/{lecture['q']['id']}", json={"tags": ["Topic"]}).status_code == 200
     assert prof.patch(f"/questions/{lecture['q']['id']}", json={"body_md": "Changed"}).status_code == 400
+
+
+def test_poll_saved_to_bank_flag_for_bank_questions(lecture):
+    prof, cid = lecture["prof"], lecture["cid"]
+    # Opened from a bank: the question keeps its bank_id, even when the bank isn't
+    # the instructor's personal "My questions" bank.
+    bank = prof.post("/banks", json={"name": "Course bank", "course_id": cid}).json()
+    bank_q = prof.post("/questions", json={"type": "free_text", "body_md": "From a course bank",
+                                           "bank_id": bank["id"]}).json()
+    prof.post(f"/courses/{cid}/polls", json={"question_id": bank_q["id"]})
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is True
+    # A quick poll written in lecture is not in any bank yet.
+    prof.post(f"/courses/{cid}/polls/quick", json={"type": "free_text", "body_md": "Written in class"})
+    assert prof.get(f"/courses/{cid}/polls").json()[0]["question"]["saved_to_bank"] is False
 
 
 @pytest.mark.parametrize("tags", [[""], ["x" * 81], ["tag"] * 21, [3], "Lect 2.3"])

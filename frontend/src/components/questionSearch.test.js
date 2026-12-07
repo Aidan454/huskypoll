@@ -12,10 +12,16 @@ test('search combines words across question, choices, explanation and lecture ta
 })
 
 test('tag filters are exact, case insensitive and combine with text and type filters', () => {
-  assert.equal(matchesQuestion(question, 'search', ['lect 2.3', 'algorithms'], 'mc_single'), true)
+  assert.equal(matchesQuestion(question, 'search', ['lect 2.3', 'algorithms'], 'mc'), true)
   assert.equal(matchesQuestion(question, '', ['Lect 2']), false)
   assert.equal(matchesQuestion(question, '', ['Lect 2.3', 'Missing']), false)
   assert.equal(matchesQuestion(question, '', [], 'numeric'), false)
+})
+
+test('the multiple-choice filter matches both stored types', () => {
+  assert.equal(matchesQuestion({ ...question, type: 'mc_multi' }, '', [], 'mc'), true)
+  assert.equal(matchesQuestion({ ...question, type: 'mc_single' }, '', [], 'mc'), true)
+  assert.equal(matchesQuestion({ ...question, type: 'free_text' }, '', [], 'mc'), false)
 })
 
 test('tag entry preserves lecture punctuation, normalizes spaces and removes duplicates', () => {

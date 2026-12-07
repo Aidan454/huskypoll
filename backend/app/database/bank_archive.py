@@ -121,8 +121,6 @@ def read_archive(data: bytes):
                     raise ValueError("Each question needs text or an image")
                 if model.type.startswith("mc") and len(model.options) < 2:
                     raise ValueError("Multiple-choice questions need at least two choices")
-                if model.type == "mc_single" and sum(o.is_correct for o in model.options) > 1:
-                    raise ValueError("Single-choice questions may have at most one correct answer")
                 if any(value is not None and not math.isfinite(value) for value in
                        (model.numeric_answer, model.numeric_tolerance)):
                     raise ValueError("Numeric answers and tolerances must be finite")

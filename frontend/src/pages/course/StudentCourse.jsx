@@ -23,6 +23,13 @@ export default function StudentCourse({ course }) {
           reloadOpen()
         } else if (msg.type === 'results') {
           setResults((r) => ({ ...r, [msg.results.poll_id]: msg.results }))
+        } else if (msg.type === 'results_hidden') {
+          setResults((r) => {
+            const next = { ...r }
+            delete next[msg.poll_id]
+            return next
+          })
+          reloadOpen()
         }
       }),
     [course.id, reloadOpen],
@@ -51,6 +58,7 @@ export default function StudentCourse({ course }) {
                 <AnswerForm
                   key={p.id}
                   poll={p}
+                  results={results[p.id]}
                   expired={Boolean(expired[p.id])}
                   onSaved={reloadOpen}
                 />

@@ -176,7 +176,12 @@ docker compose -f compose.server.yml logs -f
   with a closed poll (`W1-01-20-PART`), 100 if the student answered any poll that
   day, else 0. Each download is logged in `event_log` with its dates, and
   `GET /courses/{id}/participation/sessions` returns each date's `exported_at`,
-  so the export dialog leaves already-exported dates unticked.
+  so the export dialog leaves already-exported dates unticked. The student
+  History "Correct answers" stat counts correct answers from `v_poll_scores`;
+  it is informational and does not affect points or the CSV. The student
+  History "Daily participation" stat counts lecture dates with at least one
+  closed poll and how many of those dates the student answered at least one
+  poll, matching the CSV.
 - **Event log** (`event_log`) records logins, poll open/close/reopen, answers,
   imports, drops and exports. Instructors see it on the Activity tab.
 
@@ -219,4 +224,4 @@ Roster uploads support `preview=true` on the import endpoint. Preview must remai
 
 ## Question library
 
-`/library` aggregates accessible bank questions; retain existing collections and course sharing. Tags live on questions and are hidden from student poll payloads while answers are hidden. Save-to-bank must copy, never move or edit a poll question. Archive v1 uses ZIP + JSON and images; validate bounded entries before writes, never extract uploaded paths, and never overwrite questions by tag. The additive tags migration is `a2b3c4d5e6f7`.
+`/library` aggregates accessible bank questions; retain existing collections and course sharing. Tags live on questions and are hidden from student poll payloads while answers are hidden. Save-to-bank (the **Save to bank** button in a course's All polls list, hidden once the question is in a bank or copied into your personal one) must copy, never move or edit a poll question. Archive v1 uses ZIP + JSON and images; validate bounded entries before writes, never extract uploaded paths, and never overwrite questions by tag. The additive tags migration is `a2b3c4d5e6f7`.

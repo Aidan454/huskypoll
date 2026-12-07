@@ -208,6 +208,7 @@ class QuestionOut(BaseModel):
     bank_id: int | None = None
     is_locked: bool = False
     copied_from_id: int | None = None
+    saved_to_bank: bool = False
     # Answer key - None for students while the poll is open
     explanation_md: str | None = None
     explanation_media_url: str | None = None
@@ -380,6 +381,8 @@ class ParticipationOut(BaseModel):
     correct: int
     points: float
     points_possible: float
+    days: int
+    days_answered: int
 
 
 class ParticipationSessionOut(BaseModel):

@@ -75,11 +75,16 @@ def _announce_open(request: Request, settings: Settings, poll: Poll) -> None:
     after_commit(request, lambda: hub.publish(course_id, {"type": "poll_opened", "poll": payload}))
 
 
-def _announce_results(request: Request, db: Session, poll: Poll) -> None:
+def _announce_results(request: Request, db: Session, poll: Poll, *, notify_hidden: bool = False) -> None:
     results = svc.poll_results(db, poll)
-    course_id, everyone = poll.session.course_id, poll.show_results
-    after_commit(request, lambda: hub.publish(course_id, {"type": "results", "results": results},
-                                              instructors_only=not everyone))
+    course_id = poll.session.course_id
+    if poll.show_results:
+        after_commit(request, lambda: hub.publish(course_id, {"type": "results", "results": results}))
+    else:
+        if notify_hidden:
+            after_commit(request, lambda: hub.publish(course_id, {"type": "results_hidden", "poll_id": poll.id}))
+        after_commit(request, lambda: hub.publish(course_id, {"type": "results", "results": results},
+                                                  instructors_only=True))
 
 
 # --- opening and managing polls (instructors) ------------------------------------
@@ -173,7 +178,11 @@ def list_polls(request: Request, course_id: int, db: Annotated[Session, Depends(
     if not instructor:
         q = q.where(Poll.status != "draft")  # students never see questions before they're asked
     polls = db.scalars(q.order_by(LectureSession.session_date.desc(), Poll.position.desc())).all()
-    return [poll_out(settings, p, is_instructor=instructor, my_response=None if instructor else _my_response(db, p, user))
+    # Hide the save button for questions that already live in a bank (including the
+    # one they were opened from) and for poll questions this user copied into theirs.
+    saved = svc.personal_bank_question_ids(db, user) if instructor else set()
+    return [poll_out(settings, p, is_instructor=instructor, my_response=None if instructor else _my_response(db, p, user),
+                     saved_to_bank=p.question.bank_id is not None or p.question_id in saved)
             for p in polls]
 
 
@@ -211,7 +220,7 @@ def update_poll(poll_id: int, body: s.PollUpdate, request: Request, db: Annotate
     if body.show_results is not None:
         poll.show_results = body.show_results
         db.flush()
-        _announce_results(request, db, poll)
+        _announce_results(request, db, poll, notify_hidden=not poll.show_results)
     return poll_out(settings, poll, is_instructor=True)
 
 
@@ -343,8 +352,10 @@ def my_participation(course_id: int, db: Annotated[Session, Depends(get_db, scop
     require_member(db, course, user)
     row = next((r for r in participation_totals(db, course) if r["net_id"] == user.net_id and user.net_id), None)
     if row is None:
-        return s.ParticipationOut(polls=0, answered=0, correct=0, points=0, points_possible=0)
-    return s.ParticipationOut(**{k: row[k] for k in ("polls", "answered", "correct", "points", "points_possible")})
+        return s.ParticipationOut(polls=0, answered=0, correct=0, points=0, points_possible=0,
+                                  days=0, days_answered=0)
+    return s.ParticipationOut(**{k: row[k] for k in (
+        "polls", "answered", "correct", "points", "points_possible", "days", "days_answered")})
 
 
 # --- live updates ---------------------------------------------------------------

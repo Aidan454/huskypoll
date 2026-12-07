@@ -60,7 +60,7 @@ line again (migrations run on start). Logs: `docker compose -f compose.server.ym
 
 ## Lecture Q&A
 
-Students and instructors open **Lectures → Q&A** to ask and answer questions in a specific lecture, even without an active poll. Discussions update live and archived courses are read-only. Existing unscoped posts and replies are retained in a labeled **Earlier course Q&A** lecture. Apply `alembic upgrade head` before using this feature.
+Instructors open **Lectures → Q&A** to ask and answer questions in a specific lecture, even without an active poll. Students open the Q&A for a lecture with a live poll from the **Lecture Q&A** link on that poll; their course view has no Lectures tab. Discussions update live and archived courses are read-only. Existing unscoped posts and replies are retained in a labeled **Earlier course Q&A** lecture. Apply `alembic upgrade head` before using this feature.
 
 ### Roster file preview
 
@@ -70,10 +70,18 @@ Roster name columns: CSV and XLSX accept either combined `Name` (`Last, First`) 
 
 ## Question bank workspace
 
-Open **Question banks** for a single searchable list of reusable questions. Existing collections and course sharing remain under **Manage existing collections**; no banks are merged or deleted. Create a question directly, or use **Save to question bank** on an instructor poll to save an editable copy while preserving the poll and its responses.
+Open **Question banks** for a single searchable list of reusable questions. Existing collections and course sharing remain under **Manage existing collections**; no banks are merged or deleted. Create a question directly, or use **Save to bank** on a row in the course's **All polls** list to save an editable copy while preserving the poll and its responses. The button is hidden once the question is in a question bank.
 
 Use comma-separated tags such as `Lect 2.3, Recursion`. Click existing tags to reuse them in the editor, or filter the question list by tags. Multiple selected tags mean all must match. Keyword search matches question text, choices, answer/explanation text and tags; type filters narrow the results. The poll's question-bank picker supports the same text/tag search and retains selected question order when filters change.
 
 **Export ZIP** downloads a versioned `manifest.json` plus referenced images. **Import ZIP** validates and previews the question/image counts before confirmation, adds unlocked questions, skips exact duplicates, and never overwrites existing questions. Images and answer keys travel with the archive. Limits: 1000 questions, 50 MB ZIP, 100 MB expanded, 10 MB per image. Only PNG, JPEG, GIF and WebP are supported, matching existing image uploads. Exported archives contain answer keys and are for instructors.
 
 Existing databases need `alembic upgrade head` from `backend/` (then restart the backend). The additive tags migration preserves all existing content. No new runtime dependencies are needed.
+
+### Consistent poll presentation
+
+Quick polls, single bank questions, and multi-question sets share the same instructor presentation and left-hand QR/control rail (stacked above the question on small screens). Sets include Previous/Next arrows and a question selector. Navigation only changes the instructor view; use **Open poll** to start/reopen the selected question. Opening it closes any other live question in the set first, keeps recorded answers, and reuses the existing code behavior. A live-question hint links back to the question students are currently answering. Selected questions survive refresh, completed sets remain reviewable, and queued questions can still be removed. The individual-answer section has a separate 28px gap below results.
+
+Countdowns retain the elapsed time from their server response when browsing away and back; a fresh response after extending or reopening a poll updates the countdown.
+
+Navigation and countdown regression checks: `node --test frontend/src/components/polls/pollSetNavigation.test.js frontend/src/components/polls/countdownTime.test.js`. No database migration or new dependencies are needed.

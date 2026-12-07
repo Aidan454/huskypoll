@@ -10,17 +10,17 @@ export function useAuth() {
 
 /**
  * Load `path` from the API (pass null to skip).
- * Returns { data, error, loading, reload, setData }.
+ * Returns { data, error, loading, reload, setData, receivedAt }.
  */
 export function useApi(path) {
-  const [state, setState] = useState({ path: null, data: undefined, error: null })
+  const [state, setState] = useState({ path: null, data: undefined, error: null, receivedAt: null })
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
     if (!path) return
     let cancelled = false
     api.get(path).then(
-      (data) => !cancelled && setState({ path, data, error: null }),
+      (data) => !cancelled && setState({ path, data, error: null, receivedAt: performance.now() }),
       (error) => !cancelled && setState((s) => ({ ...s, path, error })),
     )
     return () => {
@@ -30,11 +30,12 @@ export function useApi(path) {
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
   const setData = useCallback(
-    (update) => setState((s) => ({ ...s, data: typeof update === 'function' ? update(s.data) : update })),
+    (update) => setState((s) => ({ ...s, data: typeof update === 'function' ? update(s.data) : update,
+      receivedAt: typeof update === 'function' ? s.receivedAt : performance.now() })),
     [],
   )
   const loading = Boolean(path) && state.path !== path
-  return { data: loading ? undefined : state.data, error: loading ? null : state.error, loading, reload, setData }
+  return { data: loading ? undefined : state.data, error: loading ? null : state.error, loading, reload, setData, receivedAt: state.receivedAt }
 }
 
 /**

@@ -4,7 +4,6 @@ import menuIcon from '../assets/menu.svg'
 import { canTeach } from '../format.js'
 import { useApi, useAuth } from '../hooks.js'
 import AvatarMenu from './Header/AvatarMenu.jsx'
-import { RoleBadge } from './ui.jsx'
 
 function Navigation({ user, onNavigate }) {
   return (
@@ -99,7 +98,6 @@ export default function Layout() {
               <Navigation user={user} />
             </nav>
             <div className="usermenu">
-              <RoleBadge role={user?.role} />
               <AvatarMenu />
             </div>
           </div>

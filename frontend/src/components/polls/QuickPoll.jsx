@@ -33,7 +33,7 @@ export default function QuickPoll({ course, sessions, onOpened, onCancel, initia
           <DurationField value={minutes} onChange={setMinutes} />
           <label className="check" style={{ marginBottom: 8 }}>
             <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />
-            Show live results to students
+            Show results
           </label>
         </>
       }

@@ -1,8 +1,9 @@
+import { remainingSeconds } from './polls/countdownTime.js'
 // Pieces shared by the instructor's live view, the student's answer page and history.
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { answerText, formatTime, pct } from '../format.js'
-import { useAction } from '../hooks.js'
+import { useAction, useApi } from '../hooks.js'
 import { ErrorBox } from './ui.jsx'
 import Markdown from './Markdown.jsx'
 
@@ -112,25 +113,25 @@ export function Mark({ response }) {
   return <span className="badge badge-blue">Answered</span>
 }
 
-/** Seconds left, counted down locally from the server's `seconds_remaining`. */
-function useCountdown(seconds) {
-  const [left, setLeft] = useState(seconds ?? null)
+/** Count from a server snapshot using elapsed monotonic time, including time off-screen. */
+function useCountdown(seconds, receivedAt) {
+  const [anchor] = useState(() => receivedAt ?? performance.now())
+  const [left, setLeft] = useState(() => remainingSeconds(seconds, anchor))
   useEffect(() => {
-    if (left === null || left <= 0) return
-    const timer = setTimeout(() => setLeft((s) => (s === null ? s : Math.max(0, s - 1))), 1000)
-    return () => clearTimeout(timer)
-  }, [left])
+    if (seconds === null || seconds === undefined) return
+    const timer = setInterval(() => setLeft(remainingSeconds(seconds, anchor)), 1000)
+    return () => clearInterval(timer)
+  }, [seconds, anchor])
   return left
 }
 
-/** "⏱ 4:32", amber in the last minute, red once the time is up. */
-export function PollCountdown({ seconds, onExpire }) {
-  // Remount when the server sends a new deadline, so its value wins over the local countdown.
-  return <Countdown key={seconds ?? 'none'} seconds={seconds} onExpire={onExpire} />
+/** Re-anchor only when a fresh server snapshot arrives, never just from browsing. */
+export function PollCountdown({ seconds, receivedAt, onExpire }) {
+  return <Countdown key={`${seconds ?? 'none'}:${receivedAt ?? 'local'}`} seconds={seconds} receivedAt={receivedAt} onExpire={onExpire} />
 }
 
-function Countdown({ seconds, onExpire }) {
-  const left = useCountdown(seconds)
+function Countdown({ seconds, receivedAt, onExpire }) {
+  const left = useCountdown(seconds, receivedAt)
   useEffect(() => {
     if (left === 0) onExpire?.()
   }, [left, onExpire])
@@ -155,14 +156,23 @@ export function AddTimeButton({ onClick, busy = false, title = 'Add 30 seconds' 
 /**
  * A student answers an open poll. Re-submitting while the poll is open changes the answer.
  * `poll` is a PollOut (with my_response); onSaved(myResponse) after each save.
+ * When the instructor shows results, `results` (or the poll's own results endpoint)
+ * marks the correct options, and the student's chosen wrong options.
  */
-export function AnswerForm({ poll, onSaved, expired = false }) {
+export function AnswerForm({ poll, onSaved, expired = false, results }) {
   const q = poll.question
   const mine = poll.my_response
   const [optionIds, setOptionIds] = useState(mine?.option_ids ?? [])
   const [text, setText] = useState(mine?.text_answer ?? '')
   const [num, setNum] = useState(mine?.numeric_answer ?? '')
   const [saved, setSaved] = useState(mine ?? null)
+  const fetched = useApi(!results && poll.show_results ? `/polls/${poll.id}/results` : null)
+  const shown = results ?? (poll.show_results ? fetched.data : undefined)
+  const correctIds = new Set(
+    (shown?.options ?? [])
+      .filter((o) => o.is_correct)
+      .map((o) => o.option_id),
+  )
 
   const [submit, busy, error] = useAction(async () => {
     const body = { option_ids: [] }
@@ -194,21 +204,31 @@ export function AnswerForm({ poll, onSaved, expired = false }) {
       <QuestionBody question={q} />
       {q.type === 'mc_multi' && <p className="small muted">Choose all that apply.</p>}
       {q.type.startsWith('mc') &&
-        q.options.map((o) => (
-          <label key={o.id} className={optionIds.includes(o.id) ? 'choice selected' : 'choice'}>
-            <input
-              type={q.type === 'mc_single' ? 'radio' : 'checkbox'}
-              name="choice"
-              checked={optionIds.includes(o.id)}
-              onChange={() => toggle(o.id)}
-            />
-            <span className="letter">{o.letter}</span>
-            <span className="grow">
-              <Markdown text={o.text_md} />
-              {o.media_url && <img src={o.media_url} alt="" className="question-img" style={{ display: 'block', marginTop: 6 }} />}
-            </span>
-          </label>
-        ))}
+        q.options.map((o) => {
+          const selected = optionIds.includes(o.id)
+          const correct = correctIds.has(o.id)
+          const incorrect = selected && correctIds.size > 0 && !correct
+          return (
+            <label
+              key={o.id}
+              className={['choice', selected && 'selected', correct && 'correct', incorrect && 'incorrect']
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <input
+                type={q.type === 'mc_single' ? 'radio' : 'checkbox'}
+                name="choice"
+                checked={selected}
+                onChange={() => toggle(o.id)}
+              />
+              <span className="letter">{o.letter}</span>
+              <span className="grow">
+                <Markdown text={o.text_md} />
+                {o.media_url && <img src={o.media_url} alt="" className="question-img" style={{ display: 'block', marginTop: 6 }} />}
+              </span>
+            </label>
+          )
+        })}
       {q.type === 'free_text' && (
         <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Your answer" />
       )}

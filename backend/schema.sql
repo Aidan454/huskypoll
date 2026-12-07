@@ -292,7 +292,10 @@ CREATE TRIGGER trg_questions_locked_no_edit
 BEFORE UPDATE ON questions
 WHEN OLD.is_locked = 1 AND (
        NEW.is_locked = 0
-    OR NEW.type IS NOT OLD.type
+    -- The answer key decides single- vs multi-select, and it stays editable after
+    -- polling, so allow switching between the two multiple-choice types.
+    OR (NEW.type IS NOT OLD.type
+        AND NOT (OLD.type IN ('mc_single', 'mc_multi') AND NEW.type IN ('mc_single', 'mc_multi')))
     OR NEW.body_md IS NOT OLD.body_md
     OR NEW.body_media_id IS NOT OLD.body_media_id
 )

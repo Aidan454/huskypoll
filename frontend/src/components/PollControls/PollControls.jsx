@@ -19,6 +19,7 @@ export default function PollControls({showResults = false, onToggleResults, isOp
             active={showResults}
             onChange={onToggleResults}
             label={showResults ? 'Hide results' : 'Show results'}
+            disabled={busy}
         />
         <ToggleButton id='open-btn' on={unlocked} off={locked} />
         <ToggleButton

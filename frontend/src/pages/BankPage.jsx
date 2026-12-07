@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { api } from '../api.js'
 import QuestionEditor from '../components/QuestionEditor.jsx'
 import { ConfirmModal, ErrorBox, Field, Loaded, Modal } from '../components/ui.jsx'
@@ -65,9 +65,6 @@ export default function BankPage() {
 
   return (
     <main className="page">
-      <div className="crumbs">
-        <Link to="/banks">Question banks</Link>
-      </div>
       <Loaded state={bank}>
         {(b) => (
           <>
