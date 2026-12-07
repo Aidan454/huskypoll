@@ -178,7 +178,11 @@ def list_polls(request: Request, course_id: int, db: Annotated[Session, Depends(
     if not instructor:
         q = q.where(Poll.status != "draft")  # students never see questions before they're asked
     polls = db.scalars(q.order_by(LectureSession.session_date.desc(), Poll.position.desc())).all()
-    return [poll_out(settings, p, is_instructor=instructor, my_response=None if instructor else _my_response(db, p, user))
+    # Hide the save button for questions that already live in a bank (including the
+    # one they were opened from) and for poll questions this user copied into theirs.
+    saved = svc.personal_bank_question_ids(db, user) if instructor else set()
+    return [poll_out(settings, p, is_instructor=instructor, my_response=None if instructor else _my_response(db, p, user),
+                     saved_to_bank=p.question.bank_id is not None or p.question_id in saved)
             for p in polls]
 
 

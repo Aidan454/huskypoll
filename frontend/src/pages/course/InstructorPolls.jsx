@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { api } from '../../api.js'
 import OpenFromBank from '../../components/polls/OpenFromBank.jsx'
 import QuickPoll from '../../components/polls/QuickPoll.jsx'
 import LecturePollGroups from '../../components/polls/LecturePollGroups.jsx'
 import ActivePolls from '../../components/polls/ActivePolls.jsx'
 import { ErrorBox, Loading, Modal, SortSelect } from '../../components/ui.jsx'
+import { snippet } from '../../format.js'
 import { useAction, useApi, useSortOrder } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 
@@ -17,6 +18,8 @@ export default function InstructorPolls({ course }) {
   const sessions = useApi(`/courses/${course.id}/sessions`)
   const [modal, setModal] = useState(null) // 'bank' | 'quick'
   const [order, setOrder] = useSortOrder('polls')
+  const [savedNotice, setSavedNotice] = useState('')
+  const [savingPollId, setSavingPollId] = useState(null)
   const { reload: reloadPolls } = polls
   const { reload: reloadSessions } = sessions
 
@@ -43,6 +46,16 @@ export default function InstructorPolls({ course }) {
   const [extendPoll, extending, extendError] = useAction(async (pollId, seconds) => {
     await api.post(`/polls/${pollId}/extend`, { seconds })
     reloadPolls()
+  })
+  const [saveToBank, , saveToBankError] = useAction(async (poll) => {
+    setSavingPollId(poll.id)
+    try {
+      await api.post(`/polls/${poll.id}/save-to-bank`, {})
+      setSavedNotice(`Saved "${snippet(poll.question.body_md, 60)}" to your question bank.`)
+      reloadPolls()
+    } finally {
+      setSavingPollId(null)
+    }
   })
 
   function opened(list) {
@@ -87,8 +100,15 @@ export default function InstructorPolls({ course }) {
         <h2>All polls</h2>
         {groups.length > 0 && <SortSelect value={order} onChange={setOrder} />}
       </div>
+      {savedNotice && (
+        <div className="alert alert-success" role="status">
+          {savedNotice} <Link to="/banks">View question bank</Link>
+        </div>
+      )}
+      <ErrorBox error={saveToBankError} />
       {groups.length === 0 && <div className="card empty">No polls yet.</div>}
-      <LecturePollGroups groups={groups} course={course} reopenPoll={reopenPoll} order={order} />
+      <LecturePollGroups groups={groups} course={course} reopenPoll={reopenPoll} saveToBank={saveToBank}
+        savingPollId={savingPollId} order={order} />
 
       <Modal open={modal === 'bank'} onClose={() => setModal(null)} title="Open a poll" wide>
         <OpenFromBank course={course} sessions={sessions.data} onOpened={opened} onCancel={() => setModal(null)} />
