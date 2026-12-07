@@ -30,9 +30,11 @@ CREATE TABLE courses (
 	created_by INTEGER, 
 	created_at DATETIME NOT NULL, 
 	archived_at DATETIME, 
+	text_size INTEGER DEFAULT '100' NOT NULL, 
 	CONSTRAINT pk_courses PRIMARY KEY (id), 
 	CONSTRAINT uq_courses_term_subject_catalog UNIQUE (term, subject, catalog), 
 	CONSTRAINT ck_courses_points_nonneg CHECK (points_participation >= 0), 
+	CONSTRAINT ck_courses_text_size CHECK (text_size IN (100, 125, 150, 200)), 
 	CONSTRAINT uq_courses_join_code UNIQUE (join_code), 
 	CONSTRAINT fk_courses_created_by_users FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE SET NULL
 );

@@ -8,6 +8,7 @@ import { ErrorBox, Loading } from '../../components/ui.jsx'
 import { snippet } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
+import { courseTextSizeProps } from '../../textSize.js'
 
 export default function LiveTab() {
   const { course } = useOutletContext()
@@ -33,10 +34,10 @@ export default function LiveTab() {
   const nav = <nav className="crumbs poll-nav" aria-label="Breadcrumb">
     <Link to="/courses">Courses</Link> / <Link to={`/courses/${course.id}`}>{course.subject} {course.catalog}</Link> / Poll
   </nav>
-  if (!staff) return <PollFrame nav={nav}><ErrorBox error={new Error('Only course instructors can present this poll.')} /></PollFrame>
-  if (!sessionId) return <PollFrame nav={nav}><p>Choose a poll from the <Link to={`/courses/${course.id}`}>Polls tab</Link>.</p></PollFrame>
-  if (polls.error) return <PollFrame nav={nav}><ErrorBox error={polls.error} /></PollFrame>
-  if (!polls.data) return <PollFrame nav={nav}><Loading /></PollFrame>
+  if (!staff) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><ErrorBox error={new Error('Only course instructors can present this poll.')} /></PollFrame>
+  if (!sessionId) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><p>Choose a poll from the <Link to={`/courses/${course.id}`}>Polls tab</Link>.</p></PollFrame>
+  if (polls.error) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><ErrorBox error={polls.error} /></PollFrame>
+  if (!polls.data) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><Loading /></PollFrame>
 
   const { set, current, shown, index } = pollSetView(polls.data, params.get('from'), params.get('question'))
 
@@ -58,7 +59,7 @@ export default function LiveTab() {
     }
   }
 
-  return <PollFrame nav={nav}>
+  return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}>
     <ErrorBox error={removeError} />
     {!shown ? <div className="card empty">No questions remain in this poll. <Link to={`/courses/${course.id}`}>Back to all polls</Link></div> : <>
       <nav className="card poll-set-navigation" aria-label="Poll questions">

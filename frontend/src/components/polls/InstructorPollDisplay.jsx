@@ -16,11 +16,11 @@ const PollSidebar = createContext(null)
 
 // Fixed navy rail on wide screens; stacks above the poll on smaller screens. `nav` (the course breadcrumb)
 // sits at the top of the rail and falls back to the top of the page on phones.
-export function PollFrame({ nav, children }) {
+export function PollFrame({ nav, textSize, children }) {
   const [sidebarSlot, setSidebarSlot] = useState(null)
   return (
     <PollSidebar.Provider value={sidebarSlot}>
-      <div className="poll-shell">
+      <div className="poll-shell" {...textSize}>
         <div className="poll-sidebar">
           {nav}
           <div className="poll-sidebar-slot" ref={setSidebarSlot} />

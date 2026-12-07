@@ -145,6 +145,29 @@ def test_only_instructors_can_change_course_identity(app, lecture):
     assert r.status_code == 403
 
 
+def test_course_text_size_setting(app, lecture):
+    prof, ta, ann, cid = lecture["prof"], lecture["ta"], lecture["ann"], lecture["cid"]
+    # Courses start at the normal size (100%) unless one is picked when creating them.
+    assert prof.get(f"/courses/{cid}").json()["text_size"] == 100
+    body = {"term": "Spring 2027", "subject": "CSE", "catalog": "3100", "title": "Algorithms"}
+    created = prof.post("/courses", json={**body, "text_size": 150}).json()
+    assert created["text_size"] == 150
+    assert prof.post("/courses", json={**body, "catalog": "3101", "text_size": 175}).status_code == 422
+
+    # It can be changed later; everyone sees the value, only staff can change it.
+    updated = prof.patch(f"/courses/{cid}", json={"text_size": 200}).json()
+    assert updated["text_size"] == 200
+    assert updated["title"] == "Data Structures"  # other fields untouched
+    assert ann.get(f"/courses/{cid}").json()["text_size"] == 200
+    assert ta.patch(f"/courses/{cid}", json={"text_size": 125}).json()["text_size"] == 125
+    assert ann.patch(f"/courses/{cid}", json={"text_size": 100}).status_code == 403
+    assert prof.patch(f"/courses/{cid}", json={"text_size": 300}).status_code == 422
+
+    # Editing the course details without text_size keeps the chosen size.
+    updated = prof.patch(f"/courses/{cid}", json={"title": "Data Structures II"}).json()
+    assert updated["text_size"] == 125
+
+
 def test_cas_login_flow(app):
     c = TestClient(app, follow_redirects=False)
     r = c.get("/auth/login", params={"next": "/courses/1"})

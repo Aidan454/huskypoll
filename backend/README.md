@@ -176,7 +176,7 @@ try-it-out page are at `SITE_URL/api/docs`.
 | --- | --- |
 | Login | `GET /auth/login` (UConn CAS), `POST /auth/dev-login`, `POST /auth/logout`, `GET /me` |
 | Roles (admins) | `GET /users?q=&role=`, `PATCH /users/{id}/role` |
-| Courses | `GET/POST /courses`, `GET/PATCH/DELETE /courses/{id}`, `POST /courses/{id}/archive`, `/unarchive` |
+| Courses | `GET/POST /courses`, `GET/PATCH/DELETE /courses/{id}` (POST and PATCH take `text_size`: 100, 125, 150 or 200 percent), `POST /courses/{id}/archive`, `/unarchive` |
 | Instructors | `GET/POST /courses/{id}/instructors`, `DELETE /courses/{id}/instructors/{user_id}` |
 | Roster | `GET/POST /courses/{id}/roster`, `POST .../roster/paste`, `POST .../roster/import` (.xlsx or .csv; the reply lists `added` and `missing` students), `POST .../roster/drop` (drop several, e.g. the `missing` list), `DELETE .../roster/{user_id}` |
 | Lectures | `GET/POST /courses/{id}/sessions`, `PATCH/DELETE /sessions/{id}` |
