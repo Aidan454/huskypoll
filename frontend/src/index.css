@@ -354,8 +354,8 @@ textarea {
   min-height: 0;
   width: 100%;
 }
-/* Rail contents: timer on top, then the join code/QR, then answers, with the
-   poll controls pinned to the bottom. */
+/* Rail contents: answers on top, then the join code/QR, then the timer, with
+   the poll controls pinned to the bottom. */
 .poll-sidebar-info {
   display: flex;
   flex-direction: column;
