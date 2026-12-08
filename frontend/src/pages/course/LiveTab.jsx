@@ -62,12 +62,7 @@ export default function LiveTab() {
     <ErrorBox error={removeError} />
     {!shown ? <div className="card empty">No questions remain in this poll. <Link to={`/courses/${course.id}`}>Back to all polls</Link></div> : <>
       <nav className="card poll-set-navigation" aria-label="Poll questions">
-        <button type="button" className="btn" aria-label="Previous question" disabled={index <= 0 || starting || removing} onClick={() => select(set[index - 1])}><span className="chevron chevron-left" aria-hidden="true" />Previous</button>
-        <label className="grow">Question {index + 1} of {set.length}
-          <select value={shown.id} disabled={starting || removing} onChange={(e) => select(set.find((p) => String(p.id) === e.target.value))}>
-            {set.map((p, i) => <option key={p.id} value={p.id}>{i + 1}. {snippet(p.question.body_md, 70) || 'Image question'} — {p.status}</option>)}
-          </select>
-        </label>
+        <button type="button" className="btn" aria-label="Previous question" disabled={index <= 0 || starting || removing} onClick={() => select(set[index - 1])}><span className="chevron chevron-left" aria-hidden="true" />Prev</button>
         <button type="button" className="btn" aria-label="Next question" disabled={index >= set.length - 1 || starting || removing} onClick={() => select(set[index + 1])}>Next<span className="chevron chevron-right" aria-hidden="true" /></button>
       </nav>
       <div className="poll-set-hint small muted" role="status">
