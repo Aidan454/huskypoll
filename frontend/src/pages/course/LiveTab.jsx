@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { api } from '../../api.js'
 import { pollSetView, openSetQuestion } from '../../components/polls/pollSetNavigation.js'
-import { InstructorPoll, PollFrame } from '../../components/polls/InstructorPollDisplay.jsx'
+import { InstructorPoll, PollBackLink, PollFrame } from '../../components/polls/InstructorPollDisplay.jsx'
 import { ErrorBox, Loading } from '../../components/ui.jsx'
 import { snippet } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
@@ -30,9 +30,7 @@ export default function LiveTab() {
     reload()
   })
 
-  const nav = <nav className="crumbs poll-nav" aria-label="Breadcrumb">
-    <Link to="/courses">Courses</Link> / <Link to={`/courses/${course.id}`}>{course.subject} {course.catalog}</Link> / Poll
-  </nav>
+  const nav = <PollBackLink course={course} />
   if (!staff) return <PollFrame nav={nav}><ErrorBox error={new Error('Only course instructors can present this poll.')} /></PollFrame>
   if (!sessionId) return <PollFrame nav={nav}><p>Choose a poll from the <Link to={`/courses/${course.id}`}>Polls tab</Link>.</p></PollFrame>
   if (polls.error) return <PollFrame nav={nav}><ErrorBox error={polls.error} /></PollFrame>
