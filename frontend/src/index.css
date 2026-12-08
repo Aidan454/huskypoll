@@ -394,11 +394,27 @@ textarea {
 .poll-sidebar .qr {
   max-width: 200px;
 }
+.poll-sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-top: auto;
+}
+.poll-sidebar-stepper {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.poll-sidebar-stepper .btn {
+  flex: none;
+  width: 88px;
+}
 .poll-sidebar-controls {
   display: flex;
   justify-content: center;
   width: 100%;
-  margin-top: auto;
 }
 @media (min-width: 900px) {
   .poll-shell {
@@ -1439,10 +1455,7 @@ textarea {
 
 /* Shared quick-poll and question-set presentation. */
 .poll-individual-answers { margin-top: 28px; }
-.poll-set-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-.poll-set-navigation label { min-width: min(100%, 200px); }
-.poll-set-navigation select { display: block; margin-top: 6px; width: 100%; }
-.poll-set-navigation .chevron {
+.chevron {
   width: 16px;
   height: 16px;
   flex: none;
@@ -1454,11 +1467,11 @@ textarea {
   -webkit-mask-size: contain;
   mask-size: contain;
 }
-.poll-set-navigation .chevron-left {
+.chevron-left {
   -webkit-mask-image: url('./assets/chevron-left.svg');
   mask-image: url('./assets/chevron-left.svg');
 }
-.poll-set-navigation .chevron-right {
+.chevron-right {
   -webkit-mask-image: url('./assets/chevron-right.svg');
   mask-image: url('./assets/chevron-right.svg');
 }
@@ -1470,5 +1483,5 @@ textarea {
   .poll-sidebar-info { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .poll-sidebar-code { width: auto; }
   .poll-sidebar .qr { max-width: 100px; }
-  .poll-sidebar-controls { margin-top: 0; }
+  .poll-sidebar-actions { margin-top: 0; }
 }

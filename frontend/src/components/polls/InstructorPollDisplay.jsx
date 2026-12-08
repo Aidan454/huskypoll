@@ -77,7 +77,7 @@ function ResponsesTable({ poll }) {
   )
 }
 
-export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy = false, receivedAt }) {
+export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy = false, receivedAt, stepper = null }) {
   const sidebarEl = useContext(PollSidebar)
   const results = useApi(`/polls/${poll.id}/results`)
   const { setData: setResults } = results
@@ -128,7 +128,8 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     (q.type === 'free_text' && Boolean(q.text_answer)) ||
     (q.type === 'numeric' && q.numeric_answer !== null && q.numeric_answer !== undefined)
 
-  // Timer, join code/QR and the live answer count; PollControls sit at the bottom.
+  // Timer, join code/QR and the live answer count, with the step-through
+  // buttons and PollControls pinned to the bottom.
   const sidebar = (
     <>
       <div className="poll-sidebar-info">
@@ -155,14 +156,17 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
           <div className="stat-label">Answers</div>
         </div>
       </div>
-      <div className="poll-sidebar-controls">
-        <PollControls
-          showResults={poll.show_results}
-          onToggleResults={() => toggleShare()}
-          isOpen={open}
-          onToggleOpen={() => (open ? close() : reopen())}
-          busy={externalBusy || sharing || closing || reopening}
-        />
+      <div className="poll-sidebar-actions">
+        {stepper && <div className="poll-sidebar-stepper">{stepper}</div>}
+        <div className="poll-sidebar-controls">
+          <PollControls
+            showResults={poll.show_results}
+            onToggleResults={() => toggleShare()}
+            isOpen={open}
+            onToggleOpen={() => (open ? close() : reopen())}
+            busy={externalBusy || sharing || closing || reopening}
+          />
+        </div>
       </div>
     </>
   )
