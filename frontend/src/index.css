@@ -1442,6 +1442,26 @@ textarea {
 .poll-set-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
 .poll-set-navigation label { min-width: min(100%, 200px); }
 .poll-set-navigation select { display: block; margin-top: 6px; width: 100%; }
+.poll-set-navigation .chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.poll-set-navigation .chevron-left {
+  -webkit-mask-image: url('./assets/chevron-left.svg');
+  mask-image: url('./assets/chevron-left.svg');
+}
+.poll-set-navigation .chevron-right {
+  -webkit-mask-image: url('./assets/chevron-right.svg');
+  mask-image: url('./assets/chevron-right.svg');
+}
 .poll-set-hint { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 899px) {
   .poll-sidebar:has(.poll-sidebar-slot:empty) { display: none; }

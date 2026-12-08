@@ -62,18 +62,18 @@ export default function LiveTab() {
     <ErrorBox error={removeError} />
     {!shown ? <div className="card empty">No questions remain in this poll. <Link to={`/courses/${course.id}`}>Back to all polls</Link></div> : <>
       <nav className="card poll-set-navigation" aria-label="Poll questions">
-        <button type="button" className="btn" aria-label="Previous question" disabled={index <= 0 || starting || removing} onClick={() => select(set[index - 1])}>← Previous</button>
+        <button type="button" className="btn" aria-label="Previous question" disabled={index <= 0 || starting || removing} onClick={() => select(set[index - 1])}><span className="chevron chevron-left" aria-hidden="true" />Previous</button>
         <label className="grow">Question {index + 1} of {set.length}
           <select value={shown.id} disabled={starting || removing} onChange={(e) => select(set.find((p) => String(p.id) === e.target.value))}>
             {set.map((p, i) => <option key={p.id} value={p.id}>{i + 1}. {snippet(p.question.body_md, 70) || 'Image question'} — {p.status}</option>)}
           </select>
         </label>
-        <button type="button" className="btn" aria-label="Next question" disabled={index >= set.length - 1 || starting || removing} onClick={() => select(set[index + 1])}>Next →</button>
+        <button type="button" className="btn" aria-label="Next question" disabled={index >= set.length - 1 || starting || removing} onClick={() => select(set[index + 1])}>Next<span className="chevron chevron-right" aria-hidden="true" /></button>
       </nav>
       <div className="poll-set-hint small muted" role="status">
         {shown.status === 'draft' && <span>This question has not started. Use “Open poll” to start it. </span>}
         {current && current.id !== shown.id && <span>Question {set.indexOf(current) + 1} is still accepting answers. Opening this question closes it and keeps its answers. <button type="button" className="linkbtn" disabled={starting} onClick={() => select(current)}>Return to live question</button></span>}
-        {!current && set.every((p) => p.status === 'closed') && <span>All {set.length} questions are closed. Use the arrows to review their results.</span>}
+        {!current && set.every((p) => p.status === 'closed') && <span>All {set.length} questions are closed. Use Previous and Next to review their results.</span>}
         {shown.status === 'draft' && <button type="button" className="linkbtn" disabled={starting || removing} onClick={() => remove(shown)}>Remove this queued question</button>}
       </div>
       <InstructorPoll key={shown.id} poll={shown} reloadPoll={reload} externalBusy={starting || removing} receivedAt={shown.countdownReceivedAt ?? polls.receivedAt}
