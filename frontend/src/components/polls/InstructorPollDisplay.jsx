@@ -177,11 +177,13 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
               <StatusBadge status={poll.status} />
               <span className="badge">{QUESTION_TYPE_SHORT[q.type]}</span>
             </div>
-            <div className="row">
-              <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
-                {poll.show_results ? 'Hide results' : 'Show results'}
-              </button>
-            </div>
+            {hasKey && (
+              <div className="row">
+                <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
+                  {poll.show_results ? 'Hide answer' : 'Show answer'}
+                </button>
+              </div>
+            )}
           </div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
           <QuestionBody question={q} />
