@@ -929,11 +929,22 @@ textarea {
   color: var(--red);
 }
 .countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+.countdown-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url('./assets/timer.svg') center / contain no-repeat;
+  mask: url('./assets/timer.svg') center / contain no-repeat;
 }
 .badge-role-student {
   background: #eef1f5;

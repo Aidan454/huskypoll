@@ -139,7 +139,8 @@ function Countdown({ seconds, receivedAt, onExpire }) {
   const cls = left === 0 ? 'badge badge-red' : left < 60 ? 'badge badge-amber' : 'badge'
   return (
     <span className={`${cls} countdown`} title="Time left">
-      {left === 0 ? 'Time is up' : `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
+      <span className="countdown-icon" aria-hidden="true" />
+      {left === 0 ? 'Time is up' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
     </span>
   )
 }
