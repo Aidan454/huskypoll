@@ -140,7 +140,7 @@ function Countdown({ seconds, receivedAt, onExpire }) {
   return (
     <span className={`${cls} countdown`} title="Time left">
       <span className="countdown-icon" aria-hidden="true" />
-      {left === 0 ? 'Time is up' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
+      {`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
     </span>
   )
 }
