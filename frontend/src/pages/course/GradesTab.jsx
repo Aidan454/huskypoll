@@ -14,7 +14,10 @@ const COLUMNS = [
 export default function GradesTab() {
   const { course } = useOutletContext()
   const rows = useApi(`/courses/${course.id}/participation`)
-  const sessions = useApi(`/courses/${course.id}/participation/sessions`)
+  const [section, setSection] = useState('')
+  const sections = useApi(`/courses/${course.id}/participation/sections`)
+  const sessionQuery = section ? `?section=${encodeURIComponent(section)}` : ''
+  const sessions = useApi(`/courses/${course.id}/participation/sessions${sessionQuery}`)
   const [sort, setSort] = useState({ key: 'last_name', desc: false })
   const [exportOpen, setExportOpen] = useState(false)
   // Dates the instructor unticked. null means "not chosen yet": start with the
@@ -41,7 +44,7 @@ export default function GradesTab() {
   function download() {
     const selected = list.filter((s) => !off.has(s.date)).map((s) => s.date)
     if (!selected.length) return
-    window.location.href = api.participationUrl(course.id, selected)
+    window.location.href = api.participationUrl(course.id, selected, section)
     setExportOpen(false)
     // The download is logged on the server; refresh so these dates show as exported next time.
     setTimeout(sessions.reload, 1500)
@@ -110,6 +113,25 @@ export default function GradesTab() {
       </Loaded>
 
       <Modal open={exportOpen} onClose={() => setExportOpen(false)} title="Download participation CSV">
+        {sections.data?.length > 0 && (
+          <label className="field">
+            <span>Section</span>
+            <select
+              value={section}
+              onChange={(e) => {
+                setSection(e.target.value)
+                setDeselected(null)
+              }}
+            >
+              <option value="">All sections</option>
+              {sections.data.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <Loaded state={sessions}>
           {(list) => {
             const selected = list.filter((s) => !off.has(s.date))
