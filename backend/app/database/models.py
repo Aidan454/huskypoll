@@ -104,6 +104,8 @@ ENROLLMENT_STATUSES = ("active", "dropped")
 QUESTION_TYPES = ("mc_single", "mc_multi", "free_text", "numeric")
 MULTIPLE_CHOICE_TYPES = ("mc_single", "mc_multi")
 POLL_STATUSES = ("draft", "open", "closed")
+# Text size (percent) of a course's pages for its instructors and TAs; students always see 100.
+TEXT_SIZES = (100, 125, 150, 200)
 
 
 # UConn NetID format, used by the CHECK constraint on users.net_id and by services.NETID_RE.
@@ -197,6 +199,8 @@ class Course(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[dt.datetime] = _created_at()
     archived_at: Mapped[dt.datetime | None] = mapped_column(UTCDateTime)
+    # How big the course's pages look to its staff, in percent; 100 is the normal size.
+    text_size: Mapped[int] = mapped_column(Integer, nullable=False, default=100, server_default="100")
 
     instructors: Mapped[list[CourseInstructor]] = relationship(back_populates="course", cascade="all, delete-orphan")
     enrollments: Mapped[list[Enrollment]] = relationship(back_populates="course", cascade="all, delete-orphan")
@@ -207,6 +211,7 @@ class Course(Base):
     __table_args__ = (
         UniqueConstraint("term", "subject", "catalog"),
         CheckConstraint("points_participation >= 0", name="points_nonneg"),
+        CheckConstraint(f"text_size IN ({', '.join(map(str, TEXT_SIZES))})", name="text_size"),
     )
 
     @property

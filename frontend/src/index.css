@@ -224,7 +224,7 @@ textarea {
   gap: 6px;
   width: max-content;
   min-width: 260px;
-  max-width: min(340px, calc(100vw - 32px));
+  max-width: min(340px, calc(100vw / var(--ui-scale, 1) - 32px));
   padding: 10px;
   background: var(--surface);
   color: var(--text);
@@ -305,6 +305,61 @@ textarea {
   padding: 0px 16px 64px;
   flex: 1;
 }
+/* Course text size (picked on the course form), for the course's instructors
+   and TAs only. Styles are in px, so the whole course page is zoomed;
+   viewport-sized pieces (modals, menus) divide by --ui-scale so they still fit. */
+[data-text-size='125'] { --ui-scale: 1.25; }
+[data-text-size='150'] { --ui-scale: 1.5; }
+[data-text-size='200'] { --ui-scale: 2; }
+[data-text-size] { zoom: var(--ui-scale); }
+/* Phones have little room (and pinch zoom), so cap the size at 125%. */
+@media (max-width: 480px) {
+  [data-text-size='150'],
+  [data-text-size='200'] { --ui-scale: 1.25; }
+}
+
+/* Course form: 100% / 125% / 150% / 200% picker. */
+.text-size-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 560px;
+}
+@media (max-width: 480px) {
+  .text-size-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.text-size-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.text-size-options button:hover { background: var(--hover); }
+.text-size-options button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.text-size-options button.active {
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+  background: var(--blue-soft);
+  color: var(--heading);
+}
+.text-size-sample {
+  display: flex;
+  align-items: flex-end;
+  height: 34px;
+  color: var(--heading);
+  font-weight: 700;
+  line-height: 1;
+}
+.text-size-label { font-weight: 600; }
+.text-size-hint { color: var(--muted); font-size: 13px; }
+
 .page-narrow {
   max-width: 680px;
 }
@@ -346,6 +401,49 @@ textarea {
 .poll-sidebar .poll-nav a:hover {
   color: var(--color-white);
 }
+.poll-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: var(--text);
+}
+.poll-back:hover {
+  background: var(--hover);
+}
+.poll-back:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.poll-back-icon {
+  width: 32px;
+  height: 32px;
+  background-color: currentColor;
+  -webkit-mask-image: url('./assets/arrow-back.svg');
+  mask-image: url('./assets/arrow-back.svg');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.poll-sidebar .poll-back {
+  color: #cfd8ee;
+}
+.poll-sidebar .poll-back:hover {
+  color: var(--color-white);
+  background: var(--navy-2);
+}
+.poll-sidebar .poll-back:focus-visible {
+  outline-color: #8fb0ff;
+}
+.poll-mobile-nav {
+  padding-top: 12px;
+}
 .poll-sidebar-slot {
   display: flex;
   flex: 1;
@@ -354,8 +452,8 @@ textarea {
   min-height: 0;
   width: 100%;
 }
-/* Rail contents: timer on top, then the join code/QR, then answers, with the
-   poll controls pinned to the bottom. */
+/* Rail contents: answers on top, then the join code/QR, then the timer, with
+   the poll controls pinned to the bottom. */
 .poll-sidebar-info {
   display: flex;
   flex-direction: column;
@@ -895,7 +993,7 @@ textarea {
   padding: 2px 0;
 }
 .export-dates {
-  max-height: 50vh;
+  max-height: calc(50vh / var(--ui-scale, 1));
   overflow-y: auto;
 }
 .export-date {
@@ -945,11 +1043,22 @@ textarea {
   color: var(--red);
 }
 .countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+.countdown-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url('./assets/timer.svg') center / contain no-repeat;
+  mask: url('./assets/timer.svg') center / contain no-repeat;
 }
 .badge-role-student {
   background: #eef1f5;
@@ -994,15 +1103,15 @@ textarea {
 .modal {
   background: var(--surface);
   color: var(--text);
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+  width: min(560px, calc(100vw / var(--ui-scale, 1) - 32px));
+  max-height: calc(100vh / var(--ui-scale, 1) - 48px);
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 20px 50px rgba(0, 14, 47, 0.25);
 }
 .modal-wide {
-  width: min(760px, calc(100vw - 32px));
+  width: min(760px, calc(100vw / var(--ui-scale, 1) - 32px));
 }
 .modal::backdrop {
   background: rgba(0, 14, 47, 0.45);
@@ -1022,7 +1131,7 @@ textarea {
 }
 /* Lecture projection: the question is the thing the room needs to read. */
 .present .question-body {
-  font-size: clamp(32px, 2.4vw, 42px);
+  font-size: clamp(32px, calc(2.4vw / var(--ui-scale, 1)), 42px);
   line-height: 1.3;
   margin-bottom: 20px;
 }
@@ -1141,6 +1250,19 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+/* A course text size zooms the page, which viewport media queries don't see,
+   so stack the columns by the page's own (zoomed) width instead. */
+[data-text-size] .page {
+  container-type: inline-size;
+}
+@container (max-width: 760px) {
+  .present {
+    grid-template-columns: 1fr;
+  }
+  .present > :last-child {
+    position: static;
+  }
+}
 .code-box {
   text-align: center;
 }
@@ -1243,7 +1365,7 @@ textarea {
     z-index: 60;
     flex-direction: column;
     gap: 4px;
-    width: min(80vw, 300px);
+    width: min(calc(80vw / var(--ui-scale, 1)), 300px);
     padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
     background: var(--navy);
     color: #fff;
@@ -1454,7 +1576,6 @@ textarea {
 .image-dropzone button:disabled { cursor: wait; }
 
 /* Shared quick-poll and question-set presentation. */
-.poll-individual-answers { margin-top: 28px; }
 .chevron {
   width: 16px;
   height: 16px;
@@ -1480,8 +1601,20 @@ textarea {
   .poll-sidebar:has(.poll-sidebar-slot:empty) { display: none; }
   .poll-sidebar { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--navy); }
   .poll-sidebar > .poll-nav { display: none; }
+  .poll-sidebar > .poll-back { display: none; }
   .poll-sidebar-info { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .poll-sidebar-code { width: auto; }
   .poll-sidebar .qr { max-width: 100px; }
   .poll-sidebar-actions { margin-top: 0; }
+}
+
+/* Instructor UI preference; existing page layouts and theme tokens are retained. */
+.instructor-mode { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.instructor-mode .btn { white-space: nowrap; }
+.poll-sidebar .instructor-mode { padding: 12px 0; justify-content: center; }
+.poll-sidebar .instructor-mode .btn:not(.btn-primary) { background: var(--surface); color: var(--text); }
+.mode-notice { margin-top: 16px; }
+@media (max-width: 640px) {
+  .topbar-inner { flex-wrap: wrap; }
+  .topbar-inner > .instructor-mode { order: 5; flex-basis: 100%; padding-bottom: 8px; justify-content: center; }
 }

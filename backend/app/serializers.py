@@ -38,6 +38,7 @@ def course_out(c: Course, role: str | None) -> s.CourseOut:
         id=c.id, term=c.term, subject=c.subject, catalog=c.catalog, title=c.title,
         code=c.code, points_participation=c.points_participation, archived_at=c.archived_at, my_role=role,
         join_code=c.join_code if role in ("owner", "instructor", "ta") else None,
+        text_size=c.text_size or 100,
     )
 
 

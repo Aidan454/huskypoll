@@ -1,8 +1,12 @@
+import { useInstructorMode } from '../../components/instructor/modeContext.js'
+import { EditingOnly } from '../../components/instructor/InstructorMode.jsx'
+import { MANAGEMENT_TABS, visibleCourseTabs } from '../../components/instructor/modePolicy.js'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { ErrorBox, Loading} from '../../components/ui.jsx'
 import { isStaff } from '../../format.js'
 import { useApi } from '../../hooks.js'
+import { courseTextSizeProps } from '../../textSize.js'
 
 /** True when the current URL is this tab's page (or one of its subpages). */
 function isTabActive(tab, pathname) {
@@ -11,6 +15,7 @@ function isTabActive(tab, pathname) {
 
 /** Course header and tabs; each tab is a child route that gets { course, reloadCourse } from the outlet. */
 export default function CourseLayout() {
+  const { lecture } = useInstructorMode()
   const { courseId } = useParams()
   const course = useApi(`/courses/${courseId}`)
   const { pathname } = useLocation()
@@ -36,7 +41,7 @@ export default function CourseLayout() {
         { to: `${base}/lectures`, label: 'Lectures', icon: 'lectures' },
       ]
     }
-    return [
+    return visibleCourseTabs([
       { to: base, end: true, label: 'Polls', icon: 'polls' },
       { to: `${base}/lectures`, label: 'Lectures', icon: 'lectures' },
       { to: `${base}/roster`, label: 'Roster', icon: 'roster' },
@@ -44,8 +49,8 @@ export default function CourseLayout() {
       { to: `${base}/grades`, label: 'Grades', icon: 'grades' },
       { to: `${base}/activity`, label: 'Activity', icon: 'activity' },
       { to: `${base}/settings`, label: 'Settings', icon: 'settings' },
-    ]
-  }, [data])
+    ], lecture)
+  }, [data, lecture])
 
   // Fit as many tabs on the row as possible, never shrinking them. Try with the
   // icons first so they come back as soon as there's room; then without them;
@@ -153,7 +158,7 @@ export default function CourseLayout() {
   if (pathname.replace(/\/$/, '').endsWith('/live')) return <Outlet context={{ course: c, reloadCourse: course.reload }} />
 
   return (
-    <main className="page">
+    <main className="page" {...courseTextSizeProps(c)}>
       <div className="page-head">
         <div>
           <h1>
@@ -206,7 +211,9 @@ export default function CourseLayout() {
         )}
       </nav>
 
-      <Outlet context={{ course: c, reloadCourse: course.reload, setCourse: course.setData }} />
+      {isStaff(c) && MANAGEMENT_TABS.includes(pathname.split('/').filter(Boolean).at(-1)) ? (
+        <EditingOnly courseId={c.id}><Outlet context={{ course: c, reloadCourse: course.reload, setCourse: course.setData }} /></EditingOnly>
+      ) : <Outlet context={{ course: c, reloadCourse: course.reload, setCourse: course.setData }} />}
     </main>
   )
 }

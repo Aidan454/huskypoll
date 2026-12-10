@@ -1,14 +1,17 @@
+import { useInstructorMode } from '../../components/instructor/modeContext.js'
 // Multi-question presentation: reuse the exact frame and controls of a quick poll.
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { api } from '../../api.js'
 import { pollSetView, openSetQuestion } from '../../components/polls/pollSetNavigation.js'
-import { InstructorPoll, PollFrame } from '../../components/polls/InstructorPollDisplay.jsx'
+import { InstructorPoll, PollBackLink, PollFrame } from '../../components/polls/InstructorPollDisplay.jsx'
 import { ErrorBox, Loading } from '../../components/ui.jsx'
 import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
+import { courseTextSizeProps } from '../../textSize.js'
 
 export default function LiveTab() {
+  const { lecture } = useInstructorMode()
   const { course } = useOutletContext()
   const [params, setParams] = useSearchParams()
   const sessionId = params.get('session')
@@ -29,13 +32,11 @@ export default function LiveTab() {
     reload()
   })
 
-  const nav = <nav className="crumbs poll-nav" aria-label="Breadcrumb">
-    <Link to="/courses">Courses</Link> / <Link to={`/courses/${course.id}`}>{course.subject} {course.catalog}</Link> / Poll
-  </nav>
-  if (!staff) return <PollFrame nav={nav}><ErrorBox error={new Error('Only course instructors can present this poll.')} /></PollFrame>
-  if (!sessionId) return <PollFrame nav={nav}><p>Choose a poll from the <Link to={`/courses/${course.id}`}>Polls tab</Link>.</p></PollFrame>
-  if (polls.error) return <PollFrame nav={nav}><ErrorBox error={polls.error} /></PollFrame>
-  if (!polls.data) return <PollFrame nav={nav}><Loading /></PollFrame>
+  const nav = <PollBackLink course={course} />
+  if (!staff) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><ErrorBox error={new Error('Only course instructors can present this poll.')} /></PollFrame>
+  if (!sessionId) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><p>Choose a poll from the <Link to={`/courses/${course.id}`}>Polls tab</Link>.</p></PollFrame>
+  if (polls.error) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><ErrorBox error={polls.error} /></PollFrame>
+  if (!polls.data) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><Loading /></PollFrame>
 
   const { set, current, shown, index } = pollSetView(polls.data, params.get('from'), params.get('question'))
 
@@ -63,14 +64,14 @@ export default function LiveTab() {
     <button type="button" className="btn btn-sm" aria-label="Next question" disabled={index >= set.length - 1 || starting || removing} onClick={() => select(set[index + 1])}>Next<span className="chevron chevron-right" aria-hidden="true" /></button>
   </>
 
-  return <PollFrame nav={nav}>
+  return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}>
     <ErrorBox error={removeError} />
     {!shown ? <div className="card empty">No questions remain in this poll. <Link to={`/courses/${course.id}`}>Back to all polls</Link></div> : <>
       <div className="poll-set-hint small muted" role="status">
         {shown.status === 'draft' && <span>This question has not started. Use “Open poll” to start it. </span>}
         {current && current.id !== shown.id && <span>Question {set.indexOf(current) + 1} is still accepting answers. Opening this question closes it and keeps its answers. <button type="button" className="linkbtn" disabled={starting} onClick={() => select(current)}>Return to live question</button></span>}
         {!current && set.every((p) => p.status === 'closed') && <span>All {set.length} questions are closed. Use Previous and Next to review their results.</span>}
-        {shown.status === 'draft' && <button type="button" className="linkbtn" disabled={starting || removing} onClick={() => remove(shown)}>Remove this queued question</button>}
+        {!lecture && shown.status === 'draft' && <button type="button" className="linkbtn" disabled={starting || removing} onClick={() => remove(shown)}>Remove this queued question</button>}
       </div>
       <InstructorPoll key={shown.id} poll={shown} reloadPoll={reload} externalBusy={starting || removing} receivedAt={shown.countdownReceivedAt ?? polls.receivedAt} stepper={stepper}
         setPoll={(updated) => setData((list) => list.map((p) => p.id === updated.id ? { ...updated, countdownReceivedAt: performance.now() } : p))} onOpen={openSelected} />

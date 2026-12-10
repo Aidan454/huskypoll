@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, aliased
 from .models import (
     MULTIPLE_CHOICE_TYPES,
     ROLE_RANK,
+    TEXT_SIZES,
     USER_ROLES,
     Course,
     CourseInstructor,
@@ -260,6 +261,11 @@ def set_role(db: Session, user: User, role: str, by: User | None = None) -> User
     return user
 
 
+def _check_text_size(text_size: int) -> None:
+    if text_size not in TEXT_SIZES:
+        raise HuskyPollError(f"text size must be one of: {', '.join(f'{v}%' for v in TEXT_SIZES)}")
+
+
 def create_course(
     db: Session,
     creator: User,
@@ -268,9 +274,11 @@ def create_course(
     subject: str,
     catalog: str,
     title: str,
+    text_size: int = 100,
 ) -> Course:
     if not creator.has_role_at_least("instructor"):
         raise NotAllowed("only instructors and admins can create courses")
+    _check_text_size(text_size)
     course = Course(
         term=term.strip(),
         subject=subject.strip().upper(),
@@ -279,6 +287,7 @@ def create_course(
         join_code=_unique_join_code(db),
         points_participation=1.0,
         created_by=creator.id,
+        text_size=text_size,
     )
     course.instructors.append(CourseInstructor(user_id=creator.id, role="owner"))
     db.add(course)
@@ -826,7 +835,7 @@ def regrade_poll(db: Session, poll: Poll) -> int:
 # ---------------------------------------------------------------------------
 
 def update_course(db: Session, course: Course, by: User, **changes) -> Course:
-    """Change term / subject / catalog / title. Only keys that are passed are changed."""
+    """Change term / subject / catalog / title / text_size. Only keys that are passed are changed."""
     if not is_instructor(db, course, by):
         raise NotAllowed("only an instructor of this course can change it")
     for key in ("term", "subject", "catalog", "title"):
@@ -835,6 +844,9 @@ def update_course(db: Session, course: Course, by: User, **changes) -> Course:
             if not value:
                 raise HuskyPollError(f"{key} cannot be empty")
             setattr(course, key, value.upper() if key in ("subject", "catalog") else value)
+    if changes.get("text_size") is not None:
+        _check_text_size(changes["text_size"])
+        course.text_size = changes["text_size"]
     db.flush()
     log_event(db, "course_update", user=by, course=course, changes=sorted(changes))
     return course

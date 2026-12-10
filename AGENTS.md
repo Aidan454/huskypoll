@@ -180,6 +180,13 @@ docker compose -f compose.server.yml logs -f
   History "Daily participation" stat counts lecture dates with at least one
   closed poll and how many of those dates the student answered at least one
   poll, matching the CSV.
+- **Course text size** (`courses.text_size`, percent: 100 (default), 125, 150
+  or 200) is picked on the course form when an instructor creates a course and
+  can be changed later under Settings. It zooms the course pages and poll pages
+  for instructors and TAs only (`src/textSize.js` adds `data-text-size`;
+  `index.css` sets `zoom` and `--ui-scale`); students always see 100%. Sizes in
+  `vw`/`vh` inside course pages divide by `var(--ui-scale, 1)` so modals still
+  fit the window. Phones cap it at 125%.
 - **Event log** (`event_log`) records logins, poll open/close/reopen, answers,
   imports, drops and exports. Instructors see it on the Activity tab.
 
@@ -223,3 +230,7 @@ Roster uploads support `preview=true` on the import endpoint. Preview must remai
 ## Question library
 
 `/library` aggregates accessible bank questions; retain existing collections and course sharing. Tags live on questions and are hidden from student poll payloads while answers are hidden. Save-to-bank (the **Save to bank** button in a course's All polls list, hidden once the question is in a bank or copied into your personal one) must copy, never move or edit a poll question. Archive v1 uses ZIP + JSON and images; validate bounded entries before writes, never extract uploaded paths, and never overwrite questions by tag. The additive tags migration is `a2b3c4d5e6f7`.
+
+## Instructor interface modes
+
+`components/instructor/` owns the per-account, per-tab Lecture/Editing UI preference. Default to Editing. Only instructor/TA accounts use it; admins and students retain the existing UI. This is not authorization: keep backend membership and role checks unchanged. Switch without navigation or poll mutations, preserve mounted forms, and hide all management entry points (including direct bank/course management URLs) in Lecture Mode. Reuse QuickPoll/OpenFromBank and the shared poll display. Lecture selection/Q&A stay accessible; lecture CRUD and answer-key edits belong to Editing Mode.

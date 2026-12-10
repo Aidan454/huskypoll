@@ -1,12 +1,15 @@
+import { InstructorModeSwitch } from '../instructor/InstructorMode.jsx'
+import { useInstructorMode } from '../instructor/modeContext.js'
 // Shared by single/quick polls and the multi-question presentation screen.
 import { createContext, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router'
 import { api } from '../../api.js'
 import PollControls from '../PollControls/PollControls.jsx'
 import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
 import QuestionEditor from '../QuestionEditor.jsx'
-import { ErrorBox, Loaded, Modal, StatusBadge } from '../ui.jsx'
-import { answerText, formatDateTime, pct, QUESTION_TYPE_SHORT } from '../../format.js'
+import { ErrorBox, Modal } from '../ui.jsx'
+import { formatDateTime, pct } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 
@@ -14,13 +17,24 @@ import { connectCourse } from '../../live.js'
 // results and actions), so it portals into the rail rendered by PollFrame.
 const PollSidebar = createContext(null)
 
-// Fixed navy rail on wide screens; stacks above the poll on smaller screens. `nav` (the course breadcrumb)
+// Back arrow to the course page, shown at the top of the instructor rail (and
+// above the poll on phones).
+export function PollBackLink({ course }) {
+  const label = `Back to ${course.subject} ${course.catalog}`
+  return (
+    <Link to={`/courses/${course.id}`} className="poll-back" aria-label={label} title={label}>
+      <span className="poll-back-icon" aria-hidden="true" />
+    </Link>
+  )
+}
+
+// Fixed navy rail on wide screens; stacks above the poll on smaller screens. `nav` (the back link)
 // sits at the top of the rail and falls back to the top of the page on phones.
-export function PollFrame({ nav, children }) {
+export function PollFrame({ nav, textSize, children }) {
   const [sidebarSlot, setSidebarSlot] = useState(null)
   return (
     <PollSidebar.Provider value={sidebarSlot}>
-      <div className="poll-shell">
+      <div className="poll-shell" {...textSize}>
         <div className="poll-sidebar">
           {nav}
           <div className="poll-sidebar-slot" ref={setSidebarSlot} />
@@ -34,54 +48,11 @@ export function PollFrame({ nav, children }) {
   )
 }
 
-function ResponsesTable({ poll }) {
-  const rows = useApi(`/polls/${poll.id}/responses`)
-  return (
-    <Loaded state={rows}>
-      {(list) =>
-        list.length === 0 ? (
-          <p className="muted">No answers yet.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Answer</th>
-                  <th>Mark</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((r) => (
-                  <tr key={r.user.id}>
-                    <td>
-                      {r.user.display_name} <span className="muted small">{r.user.net_id}</span>{' '}
-                      {!r.on_roster && (
-                        <span className="badge badge-amber" title="Joined with the code; not counted in grades">
-                          Not on roster
-                        </span>
-                      )}
-                    </td>
-                    <td>{String(answerText(poll.question, r))}</td>
-                    <td>{r.is_correct === null ? <span className="muted">—</span> : r.is_correct ? '✓' : '✗'}</td>
-                    <td className="small">{formatDateTime(r.updated_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      }
-    </Loaded>
-  )
-}
-
 export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy = false, receivedAt, stepper = null }) {
+  const { lecture } = useInstructorMode()
   const sidebarEl = useContext(PollSidebar)
   const results = useApi(`/polls/${poll.id}/results`)
   const { setData: setResults } = results
-  const [showResponses, setShowResponses] = useState(false)
   const [editingKey, setEditingKey] = useState(false)
   const [notice, setNotice] = useState(null)
   const q = poll.question
@@ -128,11 +99,22 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     (q.type === 'free_text' && Boolean(q.text_answer)) ||
     (q.type === 'numeric' && q.numeric_answer !== null && q.numeric_answer !== undefined)
 
-  // Timer, join code/QR and the live answer count, with the step-through
+  // Live answer count, join code/QR and the timer, with the step-through
   // buttons and PollControls pinned to the bottom.
   const sidebar = (
     <>
+      <InstructorModeSwitch />
       <div className="poll-sidebar-info">
+        <div>
+          <div className="stat">{r?.responses ?? '–'}</div>
+          <div className="stat-label">Answers</div>
+        </div>
+        {open && poll.access_code && (
+          <div className="poll-sidebar-code">
+            <img className="qr" src={api.qrUrl(poll.id)} alt={`QR code for ${poll.join_url}`} />
+            <div className="code-big">{poll.access_code}</div>
+          </div>
+        )}
         {(poll.seconds_remaining !== null || poll.duration_seconds !== null) && (
           <div className="poll-sidebar-timer">
             <PollCountdown seconds={poll.seconds_remaining} receivedAt={receivedAt} />
@@ -145,16 +127,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
             )}
           </div>
         )}
-        {open && poll.access_code && (
-          <div className="poll-sidebar-code">
-            <img className="qr" src={api.qrUrl(poll.id)} alt={`QR code for ${poll.join_url}`} />
-            <div className="code-big">{poll.access_code}</div>
-          </div>
-        )}
-        <div>
-          <div className="stat">{r?.responses ?? '–'}</div>
-          <div className="stat-label">Answers</div>
-        </div>
       </div>
       <div className="poll-sidebar-actions">
         {stepper && <div className="poll-sidebar-stepper">{stepper}</div>}
@@ -177,15 +149,13 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
       <div className="present">
         <div>
           <div className="card-head">
-            <div className="row">
-              <StatusBadge status={poll.status} />
-              <span className="badge">{QUESTION_TYPE_SHORT[q.type]}</span>
-            </div>
-            <div className="row">
-              <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
-                {poll.show_results ? 'Hide results' : 'Show results'}
-              </button>
-            </div>
+            {hasKey && (
+              <div className="row">
+                <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
+                  {poll.show_results ? 'Hide answer' : 'Show answer'}
+                </button>
+              </div>
+            )}
           </div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
           <QuestionBody question={q} />
@@ -195,7 +165,7 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
           ) : (
             <ResultsView question={q} results={r} revealCorrect={poll.show_results} />
           )}
-          {!open && (
+          {!open && !lecture && (
             <div style={{ marginTop: 16 }}>
               {notice && <div className="alert alert-success">{notice}</div>}
               {poll.status === 'closed' && poll.show_results && <AnswerKey question={q} />}
@@ -218,16 +188,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
               {poll.closed_at && <> · closed {formatDateTime(poll.closed_at)}</>}</> : 'Not started yet'}
           </p>
         </div>
-      </div>
-
-      <div className="card poll-individual-answers">
-        <div className="card-head">
-          <h2>Individual answers</h2>
-          <button type="button" className="btn btn-sm" onClick={() => setShowResponses(!showResponses)}>
-            {showResponses ? 'Hide' : 'Show'}
-          </button>
-        </div>
-        {showResponses && <ResponsesTable key={`${r?.responses}-${poll.status}`} poll={poll} />}
       </div>
 
       <Modal open={editingKey} onClose={() => setEditingKey(false)} title="Answer key" wide>

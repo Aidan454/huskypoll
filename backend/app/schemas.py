@@ -13,6 +13,7 @@ QuestionType = Literal["mc_single", "mc_multi", "free_text", "numeric"]
 assert set(QuestionType.__args__) == set(QUESTION_TYPES)
 Role = Literal["owner", "instructor", "ta", "student"]          # role within one course
 UserRole = Literal["admin", "instructor", "ta", "student", "guest"]  # account type
+TextSize = Literal[100, 125, 150, 200]  # course text size (percent) for its staff
 
 
 # --- users -----------------------------------------------------------------------
@@ -48,6 +49,7 @@ class CourseCreate(BaseModel):
     subject: str = Field(examples=["CSE"])
     catalog: str = Field(examples=["2050"])
     title: str = Field(examples=["Data Structures"])
+    text_size: TextSize = Field(100, description="Text size (percent) of the course pages for instructors and TAs")
 
 
 class CourseUpdate(BaseModel):
@@ -55,6 +57,7 @@ class CourseUpdate(BaseModel):
     subject: str | None = Field(None, min_length=1, max_length=16)
     catalog: str | None = Field(None, min_length=1, max_length=16)
     title: str | None = None
+    text_size: TextSize | None = Field(None, description="Text size (percent) of the course pages for instructors and TAs")
 
 
 class CourseOut(BaseModel):
@@ -68,6 +71,7 @@ class CourseOut(BaseModel):
     archived_at: dt.datetime | None
     my_role: Role | None
     join_code: str | None = None  # instructors only
+    text_size: TextSize = 100  # percent; how big the course pages look to its staff
 
 
 class InstructorAdd(BaseModel):
