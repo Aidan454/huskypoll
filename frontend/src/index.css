@@ -397,8 +397,8 @@ textarea {
   min-height: 0;
   width: 100%;
 }
-/* Rail contents: timer on top, then the join code/QR, then answers, with the
-   poll controls pinned to the bottom. */
+/* Rail contents: answers on top, then the join code/QR, then the timer, with
+   the poll controls pinned to the bottom. */
 .poll-sidebar-info {
   display: flex;
   flex-direction: column;
@@ -972,11 +972,22 @@ textarea {
   color: var(--red);
 }
 .countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+.countdown-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url('./assets/timer.svg') center / contain no-repeat;
+  mask: url('./assets/timer.svg') center / contain no-repeat;
 }
 .badge-role-student {
   background: #eef1f5;

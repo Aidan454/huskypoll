@@ -140,10 +140,20 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     (q.type === 'free_text' && Boolean(q.text_answer)) ||
     (q.type === 'numeric' && q.numeric_answer !== null && q.numeric_answer !== undefined)
 
-  // Timer, join code/QR and the live answer count; PollControls sit at the bottom.
+  // Live answer count, join code/QR and the timer; PollControls sit at the bottom.
   const sidebar = (
     <>
       <div className="poll-sidebar-info">
+        <div>
+          <div className="stat">{r?.responses ?? '–'}</div>
+          <div className="stat-label">Answers</div>
+        </div>
+        {open && poll.access_code && (
+          <div className="poll-sidebar-code">
+            <img className="qr" src={api.qrUrl(poll.id)} alt={`QR code for ${poll.join_url}`} />
+            <div className="code-big">{poll.access_code}</div>
+          </div>
+        )}
         {(poll.seconds_remaining !== null || poll.duration_seconds !== null) && (
           <div className="poll-sidebar-timer">
             <PollCountdown seconds={poll.seconds_remaining} receivedAt={receivedAt} />
@@ -156,16 +166,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
             )}
           </div>
         )}
-        {open && poll.access_code && (
-          <div className="poll-sidebar-code">
-            <img className="qr" src={api.qrUrl(poll.id)} alt={`QR code for ${poll.join_url}`} />
-            <div className="code-big">{poll.access_code}</div>
-          </div>
-        )}
-        <div>
-          <div className="stat">{r?.responses ?? '–'}</div>
-          <div className="stat-label">Answers</div>
-        </div>
       </div>
       <div className="poll-sidebar-controls">
         <PollControls
