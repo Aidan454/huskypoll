@@ -22,6 +22,7 @@ export default function SettingsTab() {
       subject: body.subject,
       catalog: body.catalog,
       title: body.title,
+      text_size: body.text_size,
     })
     setCourse(updated)
     setSaved(true)

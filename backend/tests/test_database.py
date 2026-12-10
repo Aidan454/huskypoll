@@ -171,6 +171,23 @@ def test_check_constraints_reject_bad_values(db, course_setup):
     _fails(db, "UPDATE questions SET type = 'essay' WHERE id = :id", {"id": q.id}, match="type")
 
 
+def test_course_text_size_defaults_to_100_and_is_checked(db, course_setup):
+    prof, course, s1, _s2, _q = course_setup
+    assert course.text_size == 100
+    svc.update_course(db, course, prof, text_size=200)
+    assert course.text_size == 200
+    with pytest.raises(svc.HuskyPollError):
+        svc.update_course(db, course, prof, text_size=175)
+    with pytest.raises(svc.NotAllowed):
+        svc.update_course(db, course, s1, text_size=100)
+    big = svc.create_course(db, prof, term="Spring 2027", subject="cse", catalog="3100", title="Algorithms",
+                            text_size=150)
+    assert big.text_size == 150
+    with pytest.raises(svc.HuskyPollError):
+        svc.create_course(db, prof, term="Spring 2027", subject="cse", catalog="3101", title="X", text_size=90)
+    _fails(db, "UPDATE courses SET text_size = 175", match="text_size")
+
+
 def test_poll_status_needs_timestamps(db, course_setup):
     _prof, course, _s1, _s2, q = course_setup
     sess = svc.get_or_create_session(db, course, on_date=dt.date(2027, 2, 1))

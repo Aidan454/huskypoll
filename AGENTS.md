@@ -180,6 +180,13 @@ docker compose -f compose.server.yml logs -f
   History "Daily participation" stat counts lecture dates with at least one
   closed poll and how many of those dates the student answered at least one
   poll, matching the CSV.
+- **Course text size** (`courses.text_size`, percent: 100 (default), 125, 150
+  or 200) is picked on the course form when an instructor creates a course and
+  can be changed later under Settings. It zooms the course pages and poll pages
+  for instructors and TAs only (`src/textSize.js` adds `data-text-size`;
+  `index.css` sets `zoom` and `--ui-scale`); students always see 100%. Sizes in
+  `vw`/`vh` inside course pages divide by `var(--ui-scale, 1)` so modals still
+  fit the window. Phones cap it at 125%.
 - **Event log** (`event_log`) records logins, poll open/close/reopen, answers,
   imports, drops and exports. Instructors see it on the Activity tab.
 

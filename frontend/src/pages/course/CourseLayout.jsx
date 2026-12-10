@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { ErrorBox, Loading} from '../../components/ui.jsx'
 import { isStaff } from '../../format.js'
 import { useApi } from '../../hooks.js'
+import { courseTextSizeProps } from '../../textSize.js'
 
 /** True when the current URL is this tab's page (or one of its subpages). */
 function isTabActive(tab, pathname) {
@@ -157,7 +158,7 @@ export default function CourseLayout() {
   if (pathname.replace(/\/$/, '').endsWith('/live')) return <Outlet context={{ course: c, reloadCourse: course.reload }} />
 
   return (
-    <main className="page">
+    <main className="page" {...courseTextSizeProps(c)}>
       <div className="page-head">
         <div>
           <h1>

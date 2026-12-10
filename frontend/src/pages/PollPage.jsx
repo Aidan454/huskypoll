@@ -8,6 +8,7 @@ import { ErrorBox, Loading, StatusBadge } from '../components/ui.jsx'
 import { answerText } from '../format.js'
 import { useApi } from '../hooks.js'
 import { connectCourse } from '../live.js'
+import { courseTextSizeProps } from '../textSize.js'
 
 function StudentPoll({ poll, reloadPoll }) {
   const q = poll.question
@@ -94,7 +95,7 @@ export default function PollPage() {
     </nav>
   )
   return (
-    <PollFrame nav={nav}>
+    <PollFrame nav={nav} textSize={courseTextSizeProps(c)}>
       {staff ? (
         <InstructorPoll receivedAt={poll.receivedAt} poll={poll.data} setPoll={poll.setData} reloadPoll={poll.reload} />
       ) : (
