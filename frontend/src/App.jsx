@@ -1,3 +1,4 @@
+import { InstructorModeProvider, EditingOnly } from './components/instructor/InstructorMode.jsx'
 import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider, useOutletContext } from 'react-router'
 import { AuthProvider, RequireLogin } from './components/AuthProvider.jsx'
 import Layout from './components/Layout.jsx'
@@ -34,7 +35,7 @@ function NotFound() {
 function Root() {
   return (
     <AuthProvider>
-      <Outlet />
+      <InstructorModeProvider><Outlet /></InstructorModeProvider>
     </AuthProvider>
   )
 }
@@ -80,8 +81,8 @@ const router = createBrowserRouter(
             { path: '/polls/:pollId', element: <PollPage />, handle: { hideHeader: true } },
             { path: '/join', element: <JoinPage /> },
             { path: '/join/:code', element: <JoinPage /> },
-            { path: '/banks', element: <BanksPage /> },
-            { path: '/banks/:bankId', element: <BankPage /> },
+            { path: '/banks', element: <EditingOnly><BanksPage /></EditingOnly> },
+            { path: '/banks/:bankId', element: <EditingOnly><BankPage /></EditingOnly> },
             { path: '/admin/users', element: <UsersPage /> },
             { path: '*', element: <NotFound /> },
           ],

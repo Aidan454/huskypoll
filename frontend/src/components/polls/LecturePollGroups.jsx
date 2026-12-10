@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { StatusBadge } from '../ui.jsx'
 import { formatDate, QUESTION_TYPE_SHORT, snippet } from '../../format.js'
 
-export default function LecturePollGroups({ groups, course, reopenPoll, saveToBank, savingPollId, order = 'oldest' }) {
+export default function LecturePollGroups({ groups, course, reopenPoll, saveToBank, savingPollId, order = 'oldest', allowManagement = true }) {
   const byPosition = order === 'oldest' ? (a, b) => a.position - b.position : (a, b) => b.position - a.position
   return (
     <>
@@ -26,7 +26,7 @@ export default function LecturePollGroups({ groups, course, reopenPoll, saveToBa
                 </span>
                 <span className="badge">{QUESTION_TYPE_SHORT[p.question.type]}</span>
                 <StatusBadge status={p.status} />
-                {!p.question.saved_to_bank && (
+                {allowManagement && !p.question.saved_to_bank && (
                   <button type="button" className="btn btn-sm" disabled={savingPollId === p.id} onClick={() => saveToBank(p)}>
                     {savingPollId === p.id ? 'Saving…' : 'Save to bank'}
                   </button>

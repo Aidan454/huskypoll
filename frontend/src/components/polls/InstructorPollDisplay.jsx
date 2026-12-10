@@ -1,3 +1,5 @@
+import { InstructorModeSwitch } from '../instructor/InstructorMode.jsx'
+import { useInstructorMode } from '../instructor/modeContext.js'
 // Shared by single/quick polls and the multi-question presentation screen.
 import { createContext, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -90,6 +92,7 @@ function ResponsesTable({ poll }) {
 }
 
 export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy = false, receivedAt }) {
+  const { lecture } = useInstructorMode()
   const sidebarEl = useContext(PollSidebar)
   const results = useApi(`/polls/${poll.id}/results`)
   const { setData: setResults } = results
@@ -143,6 +146,7 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
   // Live answer count, join code/QR and the timer; PollControls sit at the bottom.
   const sidebar = (
     <>
+      <InstructorModeSwitch />
       <div className="poll-sidebar-info">
         <div>
           <div className="stat">{r?.responses ?? '–'}</div>
@@ -199,7 +203,7 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
           ) : (
             <ResultsView question={q} results={r} revealCorrect={poll.show_results} />
           )}
-          {!open && (
+          {!open && !lecture && (
             <div style={{ marginTop: 16 }}>
               {notice && <div className="alert alert-success">{notice}</div>}
               {poll.status === 'closed' && poll.show_results && <AnswerKey question={q} />}

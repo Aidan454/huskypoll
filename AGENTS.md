@@ -223,3 +223,7 @@ Roster uploads support `preview=true` on the import endpoint. Preview must remai
 ## Question library
 
 `/library` aggregates accessible bank questions; retain existing collections and course sharing. Tags live on questions and are hidden from student poll payloads while answers are hidden. Save-to-bank (the **Save to bank** button in a course's All polls list, hidden once the question is in a bank or copied into your personal one) must copy, never move or edit a poll question. Archive v1 uses ZIP + JSON and images; validate bounded entries before writes, never extract uploaded paths, and never overwrite questions by tag. The additive tags migration is `a2b3c4d5e6f7`.
+
+## Instructor interface modes
+
+`components/instructor/` owns the per-account, per-tab Lecture/Editing UI preference. Default to Editing. Only instructor/TA accounts use it; admins and students retain the existing UI. This is not authorization: keep backend membership and role checks unchanged. Switch without navigation or poll mutations, preserve mounted forms, and hide all management entry points (including direct bank/course management URLs) in Lecture Mode. Reuse QuickPoll/OpenFromBank and the shared poll display. Lecture selection/Q&A stay accessible; lecture CRUD and answer-key edits belong to Editing Mode.

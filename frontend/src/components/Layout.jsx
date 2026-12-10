@@ -1,3 +1,5 @@
+import { InstructorModeSwitch } from './instructor/InstructorMode.jsx'
+import { useInstructorMode } from './instructor/modeContext.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useMatches } from 'react-router'
 import menuIcon from '../assets/menu.svg'
@@ -6,11 +8,12 @@ import { useApi, useAuth } from '../hooks.js'
 import AvatarMenu from './Header/AvatarMenu.jsx'
 
 function Navigation({ user, onNavigate }) {
+  const { lecture } = useInstructorMode()
   return (
     <>
       <NavLink to="/courses" onClick={onNavigate}>Courses</NavLink>
       {!canTeach(user) && <NavLink to="/join" onClick={onNavigate}>Join a poll</NavLink>}
-      {canTeach(user) && <NavLink to="/banks" onClick={onNavigate}>Question banks</NavLink>}
+      {canTeach(user) && !lecture && <NavLink to="/banks" onClick={onNavigate}>Question banks</NavLink>}
       {user?.role === 'admin' && <NavLink to="/admin/users" onClick={onNavigate}>Users</NavLink>}
     </>
   )
@@ -97,6 +100,7 @@ export default function Layout() {
             <nav className="topnav" aria-label="Main navigation">
               <Navigation user={user} />
             </nav>
+            <InstructorModeSwitch />
             <div className="usermenu">
               <AvatarMenu />
             </div>
