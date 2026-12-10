@@ -1,6 +1,7 @@
 // Shared by single/quick polls and the multi-question presentation screen.
 import { createContext, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router'
 import { api } from '../../api.js'
 import PollControls from '../PollControls/PollControls.jsx'
 import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
@@ -14,7 +15,18 @@ import { connectCourse } from '../../live.js'
 // results and actions), so it portals into the rail rendered by PollFrame.
 const PollSidebar = createContext(null)
 
-// Fixed navy rail on wide screens; stacks above the poll on smaller screens. `nav` (the course breadcrumb)
+// Back arrow to the course page, shown at the top of the instructor rail (and
+// above the poll on phones).
+export function PollBackLink({ course }) {
+  const label = `Back to ${course.subject} ${course.catalog}`
+  return (
+    <Link to={`/courses/${course.id}`} className="poll-back" aria-label={label} title={label}>
+      <span className="poll-back-icon" aria-hidden="true" />
+    </Link>
+  )
+}
+
+// Fixed navy rail on wide screens; stacks above the poll on smaller screens. `nav` (the back link)
 // sits at the top of the rail and falls back to the top of the page on phones.
 export function PollFrame({ nav, children }) {
   const [sidebarSlot, setSidebarSlot] = useState(null)
