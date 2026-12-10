@@ -129,8 +129,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
       </div>
       <div className="poll-sidebar-controls">
         <PollControls
-          showResults={poll.show_results}
-          onToggleResults={() => toggleShare()}
           isOpen={open}
           onToggleOpen={() => (open ? close() : reopen())}
           busy={externalBusy || sharing || closing || reopening}
@@ -144,15 +142,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
       {sidebarEl && createPortal(sidebar, sidebarEl)}
       <div className="present">
         <div>
-          <div className="card-head">
-            {hasKey && (
-              <div className="row">
-                <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
-                  {poll.show_results ? 'Hide answer' : 'Show answer'}
-                </button>
-              </div>
-            )}
-          </div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
           <QuestionBody question={q} />
           <h3 style={{ marginTop: 8 }}>Results</h3>
@@ -174,11 +163,21 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
 
         <div>
           <div className="stats">
-            <div className="card">
+            <div className="card poll-score-card">
               <div className="stat">{r && hasKey ? `${pct(r.correct, r.responses)}%` : '–'}</div>
               <div className="stat-label">{hasKey ? 'Correct' : 'No answer key'}</div>
             </div>
           </div>
+          {hasKey && (
+            <button
+              type="button"
+              className="btn btn-sm poll-show-answer"
+              onClick={() => toggleShare()}
+              disabled={externalBusy || sharing}
+            >
+              {poll.show_results ? 'Hide answer' : 'Show answer'}
+            </button>
+          )}
           <p className="small muted" style={{ marginTop: 12 }}>
             {poll.opened_at ? <>Opened {formatDateTime(poll.opened_at)}
               {poll.closed_at && <> · closed {formatDateTime(poll.closed_at)}</>}</> : 'Not started yet'}
