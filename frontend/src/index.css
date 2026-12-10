@@ -1560,7 +1560,6 @@ textarea {
 .image-dropzone button:disabled { cursor: wait; }
 
 /* Shared quick-poll and question-set presentation. */
-.poll-individual-answers { margin-top: 28px; }
 .poll-set-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
 .poll-set-navigation label { min-width: min(100%, 200px); }
 .poll-set-navigation select { display: block; margin-top: 6px; width: 100%; }

@@ -8,8 +8,8 @@ import { api } from '../../api.js'
 import PollControls from '../PollControls/PollControls.jsx'
 import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
 import QuestionEditor from '../QuestionEditor.jsx'
-import { ErrorBox, Loaded, Modal } from '../ui.jsx'
-import { answerText, formatDateTime, pct } from '../../format.js'
+import { ErrorBox, Modal } from '../ui.jsx'
+import { formatDateTime, pct } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 
@@ -48,55 +48,11 @@ export function PollFrame({ nav, textSize, children }) {
   )
 }
 
-function ResponsesTable({ poll }) {
-  const rows = useApi(`/polls/${poll.id}/responses`)
-  return (
-    <Loaded state={rows}>
-      {(list) =>
-        list.length === 0 ? (
-          <p className="muted">No answers yet.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Answer</th>
-                  <th>Mark</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((r) => (
-                  <tr key={r.user.id}>
-                    <td>
-                      {r.user.display_name} <span className="muted small">{r.user.net_id}</span>{' '}
-                      {!r.on_roster && (
-                        <span className="badge badge-amber" title="Joined with the code; not counted in grades">
-                          Not on roster
-                        </span>
-                      )}
-                    </td>
-                    <td>{String(answerText(poll.question, r))}</td>
-                    <td>{r.is_correct === null ? <span className="muted">—</span> : r.is_correct ? '✓' : '✗'}</td>
-                    <td className="small">{formatDateTime(r.updated_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      }
-    </Loaded>
-  )
-}
-
 export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy = false, receivedAt }) {
   const { lecture } = useInstructorMode()
   const sidebarEl = useContext(PollSidebar)
   const results = useApi(`/polls/${poll.id}/results`)
   const { setData: setResults } = results
-  const [showResponses, setShowResponses] = useState(false)
   const [editingKey, setEditingKey] = useState(false)
   const [notice, setNotice] = useState(null)
   const q = poll.question
@@ -228,16 +184,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
               {poll.closed_at && <> · closed {formatDateTime(poll.closed_at)}</>}</> : 'Not started yet'}
           </p>
         </div>
-      </div>
-
-      <div className="card poll-individual-answers">
-        <div className="card-head">
-          <h2>Individual answers</h2>
-          <button type="button" className="btn btn-sm" onClick={() => setShowResponses(!showResponses)}>
-            {showResponses ? 'Hide' : 'Show'}
-          </button>
-        </div>
-        {showResponses && <ResponsesTable key={`${r?.responses}-${poll.status}`} poll={poll} />}
       </div>
 
       <Modal open={editingKey} onClose={() => setEditingKey(false)} title="Answer key" wide>
