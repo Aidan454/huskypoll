@@ -2,7 +2,7 @@
 // students get the answer form, or their mark once it's closed.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { PollFrame, InstructorPoll } from '../components/polls/InstructorPollDisplay.jsx'
+import { PollFrame, InstructorPoll, PollBackLink } from '../components/polls/InstructorPollDisplay.jsx'
 import { AnswerForm, AnswerKey, Mark, PollCountdown, QuestionBody } from '../components/PollParts.jsx'
 import { ErrorBox, Loading, StatusBadge } from '../components/ui.jsx'
 import { answerText } from '../format.js'
@@ -87,7 +87,9 @@ export default function PollPage() {
   }
   const c = course.data
   const staff = ['owner', 'instructor', 'ta'].includes(c.my_role)
-  const nav = (
+  const nav = staff ? (
+    <PollBackLink course={c} />
+  ) : (
     <nav className="crumbs poll-nav" aria-label="Breadcrumb">
       <Link to="/courses">Courses</Link> / <Link to={`/courses/${c.id}`}>{`${c.subject} ${c.catalog}`}</Link> / Poll
     </nav>

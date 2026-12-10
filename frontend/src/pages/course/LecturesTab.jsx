@@ -1,3 +1,4 @@
+import { useInstructorMode } from '../../components/instructor/modeContext.js'
 import { useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import { api } from '../../api.js'
@@ -76,6 +77,7 @@ function SessionForm({ initial, onSubmit, busy, error, onCancel, submitLabel }) 
 }
 
 export default function LecturesTab() {
+  const { lecture } = useInstructorMode()
   const { course } = useOutletContext()
   const staff = isStaff(course)
   const sessions = useApi(`/courses/${course.id}/sessions`)
@@ -105,7 +107,7 @@ export default function LecturesTab() {
         </div>
         <div className="row">
           <SortSelect value={order} onChange={setOrder} />
-          {staff && <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+          {staff && !lecture && <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
             + Add lecture
           </button>}
         </div>
@@ -137,6 +139,7 @@ export default function LecturesTab() {
                   >
                     Open poll
                   </button>
+                  {!lecture && <>
                   <button type="button" className="btn btn-sm" onClick={() => setEditing(s)}>
                     Edit
                   </button>
@@ -149,6 +152,7 @@ export default function LecturesTab() {
                   >
                     Delete
                   </button>
+                  </>}
                   </>}
                 </li>
               ))}

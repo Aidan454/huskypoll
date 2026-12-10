@@ -1,3 +1,4 @@
+import { useInstructorMode } from '../../components/instructor/modeContext.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../../api.js'
@@ -13,6 +14,7 @@ import { connectCourse } from '../../live.js'
 
 
 export default function InstructorPolls({ course }) {
+  const { lecture } = useInstructorMode()
   const navigate = useNavigate()
   const polls = useApi(`/courses/${course.id}/polls`)
   const sessions = useApi(`/courses/${course.id}/sessions`)
@@ -100,7 +102,7 @@ export default function InstructorPolls({ course }) {
         <h2>All polls</h2>
         {groups.length > 0 && <SortSelect value={order} onChange={setOrder} />}
       </div>
-      {savedNotice && (
+      {savedNotice && !lecture && (
         <div className="alert alert-success" role="status">
           {savedNotice} <Link to="/banks">View question bank</Link>
         </div>
@@ -108,7 +110,7 @@ export default function InstructorPolls({ course }) {
       <ErrorBox error={saveToBankError} />
       {groups.length === 0 && <div className="card empty">No polls yet.</div>}
       <LecturePollGroups groups={groups} course={course} reopenPoll={reopenPoll} saveToBank={saveToBank}
-        savingPollId={savingPollId} order={order} />
+        savingPollId={savingPollId} order={order} allowManagement={!lecture} />
 
       <Modal open={modal === 'bank'} onClose={() => setModal(null)} title="Open a poll" wide>
         <OpenFromBank course={course} sessions={sessions.data} onOpened={opened} onCancel={() => setModal(null)} />

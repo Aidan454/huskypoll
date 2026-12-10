@@ -401,6 +401,49 @@ textarea {
 .poll-sidebar .poll-nav a:hover {
   color: var(--color-white);
 }
+.poll-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: var(--text);
+}
+.poll-back:hover {
+  background: var(--hover);
+}
+.poll-back:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.poll-back-icon {
+  width: 32px;
+  height: 32px;
+  background-color: currentColor;
+  -webkit-mask-image: url('./assets/arrow-back.svg');
+  mask-image: url('./assets/arrow-back.svg');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.poll-sidebar .poll-back {
+  color: #cfd8ee;
+}
+.poll-sidebar .poll-back:hover {
+  color: var(--color-white);
+  background: var(--navy-2);
+}
+.poll-sidebar .poll-back:focus-visible {
+  outline-color: #8fb0ff;
+}
+.poll-mobile-nav {
+  padding-top: 12px;
+}
 .poll-sidebar-slot {
   display: flex;
   flex: 1;
@@ -409,8 +452,8 @@ textarea {
   min-height: 0;
   width: 100%;
 }
-/* Rail contents: timer on top, then the join code/QR, then answers, with the
-   poll controls pinned to the bottom. */
+/* Rail contents: answers on top, then the join code/QR, then the timer, with
+   the poll controls pinned to the bottom. */
 .poll-sidebar-info {
   display: flex;
   flex-direction: column;
@@ -984,11 +1027,22 @@ textarea {
   color: var(--red);
 }
 .countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+.countdown-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url('./assets/timer.svg') center / contain no-repeat;
+  mask: url('./assets/timer.svg') center / contain no-repeat;
 }
 .badge-role-student {
   background: #eef1f5;
@@ -1515,8 +1569,20 @@ textarea {
   .poll-sidebar:has(.poll-sidebar-slot:empty) { display: none; }
   .poll-sidebar { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--navy); }
   .poll-sidebar > .poll-nav { display: none; }
+  .poll-sidebar > .poll-back { display: none; }
   .poll-sidebar-info { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .poll-sidebar-code { width: auto; }
   .poll-sidebar .qr { max-width: 100px; }
   .poll-sidebar-controls { margin-top: 0; }
+}
+
+/* Instructor UI preference; existing page layouts and theme tokens are retained. */
+.instructor-mode { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.instructor-mode .btn { white-space: nowrap; }
+.poll-sidebar .instructor-mode { padding: 12px 0; justify-content: center; }
+.poll-sidebar .instructor-mode .btn:not(.btn-primary) { background: var(--surface); color: var(--text); }
+.mode-notice { margin-top: 16px; }
+@media (max-width: 640px) {
+  .topbar-inner { flex-wrap: wrap; }
+  .topbar-inner > .instructor-mode { order: 5; flex-basis: 100%; padding-bottom: 8px; justify-content: center; }
 }

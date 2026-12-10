@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useInstructorMode } from '../components/instructor/modeContext.js'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api.js'
 import { ErrorBox, Field, Loaded, Modal} from '../components/ui.jsx'
@@ -124,6 +125,7 @@ export function CourseForm({ initial, onSubmit, busy, error, submitLabel, onCanc
 }
 
 export default function CoursesPage() {
+  const { lecture } = useInstructorMode()
   const { user } = useAuth()
   const navigate = useNavigate()
   const [showArchived, setShowArchived] = useState(false)
@@ -156,7 +158,7 @@ export default function CoursesPage() {
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
             Show archived
           </label>
-          {teach && (
+          {teach && !lecture && (
             <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
               + New course
             </button>
@@ -207,7 +209,7 @@ export default function CoursesPage() {
                 <p>You aren&apos;t in any courses yet.</p>
                 <p className="small">
                   {teach
-                    ? 'Create one with “New course”.'
+                    ? (lecture ? 'Switch to Editing Mode to create a course.' : 'Create one with “New course”.')
                     : 'Your instructor adds you from the class roster. If you have a poll code, use “Join a poll”.'}
                 </p>
               </div>
