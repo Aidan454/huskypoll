@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.database import services as svc
 from app.database.export import (
     participation_csv,
+    participation_sections,
     participation_sessions,
     participation_totals,
 )
@@ -311,21 +312,38 @@ def export_participation(
             list[dt.date] | None,
             Query(description="Lecture dates to include; omit for all"),
         ] = None,
+        section: Annotated[
+            str | None,
+            Query(description="Only students in this section; omit for all sections"),
+        ] = None,
     ):
     c = course_or_404(db, course_id)
     require_instructor(db, c, user)
     name = f"{c.subject}{c.catalog}-{c.term}-participation.csv".replace(" ", "")
-    return RawResponse(participation_csv(db, c, by=user, dates=dates), media_type="text/csv",
+    return RawResponse(participation_csv(db, c, by=user, dates=dates, section=section), media_type="text/csv",
                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.get("/courses/{course_id}/participation/sessions", response_model=list[s.ParticipationSessionOut],
             summary="Lecture dates available for the participation export")
 def participation_session_list(course_id: int, db: Annotated[Session, Depends(get_db, scope="function")],
+                               user: Annotated[User, Depends(current_user)],
+                               section: Annotated[
+                                   str | None,
+                                   Query(description="Only this section's export history; omit for all sections"),
+                               ] = None):
+    c = course_or_404(db, course_id)
+    require_instructor(db, c, user)
+    return participation_sessions(db, c, section=section)
+
+
+@router.get("/courses/{course_id}/participation/sections", response_model=list[str],
+            summary="Sections available for the participation export")
+def participation_section_list(course_id: int, db: Annotated[Session, Depends(get_db, scope="function")],
                                user: Annotated[User, Depends(current_user)]):
     c = course_or_404(db, course_id)
     require_instructor(db, c, user)
-    return participation_sessions(db, c)
+    return participation_sections(db, c)
 
 
 @router.get("/courses/{course_id}/participation", response_model=list[dict],

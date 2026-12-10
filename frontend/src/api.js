@@ -83,9 +83,10 @@ export const api = {
   /** Address of the UConn login. `next` is a page path relative to the site, e.g. '/courses/3'. */
   loginUrl: (next = '/') => `${API_BASE}/auth/login?next=${encodeURIComponent(next)}`,
   qrUrl: (pollId, fmt = 'svg') => `${API_BASE}/polls/${pollId}/qr.${fmt}`,
-  participationUrl: (courseId, dates = []) => {
+  participationUrl: (courseId, dates = [], section = '') => {
     const params = new URLSearchParams()
     for (const date of dates) params.append('dates', date)
+    if (section) params.set('section', section)
     const query = params.toString()
     return `${API_BASE}/courses/${courseId}/export/participation.csv${query ? `?${query}` : ''}`
   },

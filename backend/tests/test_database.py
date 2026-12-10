@@ -12,6 +12,7 @@ from app.database import services as svc
 from app.database.database import init_db, make_engine, make_session_factory
 from app.database.export import (
     participation_csv,
+    participation_sections,
     participation_sessions,
     participation_totals,
 )
@@ -525,6 +526,33 @@ def test_participation_export(db, course_setup):
 
     in_march = participation_totals(db, course, start=dt.date(2027, 3, 1))[0]
     assert in_march["points"] == 0 and in_march["days"] == 0 and in_march["days_answered"] == 0
+
+
+def test_participation_export_by_section(db, course_setup):
+    prof, course, s1, s2, q = course_setup
+    svc.enroll(db, course, s1, section="011Lab")
+    svc.enroll(db, course, s2, section="012Lab")
+    sess = svc.get_or_create_session(db, course, on_date=dt.date(2027, 2, 1))
+    poll = svc.open_poll(db, course, q, prof, lecture_session=sess)
+    svc.submit_response(db, poll, s1, option_ids=[q.options[1].id])
+    svc.close_poll(db, poll, prof)
+
+    assert participation_sections(db, course) == ["011Lab", "012Lab"]
+
+    # Section matching ignores case, like NetIDs.
+    lines = participation_csv(db, course, section="011lab").splitlines()
+    assert lines == ["Username,W1-02-01-PART", "ABC12345,100"]
+
+    # Exported tracking is per section: only 011Lab has been downloaded.
+    assert participation_sessions(db, course, section="011Lab")[0]["exported_at"] is not None
+    assert participation_sessions(db, course, section="012Lab")[0]["exported_at"] is None
+    assert participation_sessions(db, course)[0]["exported_at"] is None
+
+    # A full export covers every section.
+    full = participation_csv(db, course).splitlines()
+    assert full == ["Username,W1-02-01-PART", "ABC12345,100", "XYZ67890,0"]
+    assert participation_sessions(db, course, section="012Lab")[0]["exported_at"] is not None
+    assert participation_sessions(db, course)[0]["exported_at"] is not None
 
 
 def test_timestamps_are_utc_aware(db, course_setup):

@@ -172,14 +172,17 @@ docker compose -f compose.server.yml logs -f
   server and sent with the poll so browsers never compare clocks.
 - **Participation export** (`database/export.py`) has one column per lecture date
   with a closed poll (`W1-01-20-PART`), 100 if the student answered any poll that
-  day, else 0. Each download is logged in `event_log` with its dates, and
-  `GET /courses/{id}/participation/sessions` returns each date's `exported_at`,
-  so the export dialog leaves already-exported dates unticked. The student
-  History "Correct answers" stat counts correct answers from `v_poll_scores`;
-  it is informational and does not affect points or the CSV. The student
-  History "Daily participation" stat counts lecture dates with at least one
-  closed poll and how many of those dates the student answered at least one
-  poll, matching the CSV.
+  day, else 0. Pass `section` (from the active `enrollments.section`) to limit
+  the CSV to one section; matching ignores case. Each download is logged in
+  `event_log` with its dates and section, and
+  `GET /courses/{id}/participation/sessions` returns each date's `exported_at`
+  (for the requested section), so the export dialog leaves already-exported
+  dates unticked. `GET /courses/{id}/participation/sections` lists the section
+  choices. The student History "Correct answers" stat counts correct answers
+  from `v_poll_scores`; it is informational and does not affect points or the
+  CSV. The student History "Daily participation" stat counts lecture dates with
+  at least one closed poll and how many of those dates the student answered at
+  least one poll, matching the CSV.
 - **Course text size** (`courses.text_size`, percent: 100 (default), 125, 150
   or 200) is picked on the course form when an instructor creates a course and
   can be changed later under Settings. It zooms the course pages and poll pages
