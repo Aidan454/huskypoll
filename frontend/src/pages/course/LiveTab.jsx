@@ -1,3 +1,4 @@
+import { useInstructorMode } from '../../components/instructor/modeContext.js'
 // Multi-question presentation: reuse the exact frame and controls of a quick poll.
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
@@ -10,6 +11,7 @@ import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 
 export default function LiveTab() {
+  const { lecture } = useInstructorMode()
   const { course } = useOutletContext()
   const [params, setParams] = useSearchParams()
   const sessionId = params.get('session')
@@ -72,7 +74,7 @@ export default function LiveTab() {
         {shown.status === 'draft' && <span>This question has not started. Use “Open poll” to start it. </span>}
         {current && current.id !== shown.id && <span>Question {set.indexOf(current) + 1} is still accepting answers. Opening this question closes it and keeps its answers. <button type="button" className="linkbtn" disabled={starting} onClick={() => select(current)}>Return to live question</button></span>}
         {!current && set.every((p) => p.status === 'closed') && <span>All {set.length} questions are closed. Use the arrows to review their results.</span>}
-        {shown.status === 'draft' && <button type="button" className="linkbtn" disabled={starting || removing} onClick={() => remove(shown)}>Remove this queued question</button>}
+        {!lecture && shown.status === 'draft' && <button type="button" className="linkbtn" disabled={starting || removing} onClick={() => remove(shown)}>Remove this queued question</button>}
       </div>
       <InstructorPoll key={shown.id} poll={shown} reloadPoll={reload} externalBusy={starting || removing} receivedAt={shown.countdownReceivedAt ?? polls.receivedAt}
         setPoll={(updated) => setData((list) => list.map((p) => p.id === updated.id ? { ...updated, countdownReceivedAt: performance.now() } : p))} onOpen={openSelected} />
