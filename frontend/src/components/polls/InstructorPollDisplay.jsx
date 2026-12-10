@@ -6,8 +6,8 @@ import { api } from '../../api.js'
 import PollControls from '../PollControls/PollControls.jsx'
 import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
 import QuestionEditor from '../QuestionEditor.jsx'
-import { ErrorBox, Loaded, Modal, StatusBadge } from '../ui.jsx'
-import { answerText, formatDateTime, pct, QUESTION_TYPE_SHORT } from '../../format.js'
+import { ErrorBox, Loaded, Modal } from '../ui.jsx'
+import { answerText, formatDateTime, pct } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 
@@ -184,11 +184,7 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
       {sidebarEl && createPortal(sidebar, sidebarEl)}
       <div className="present">
         <div>
-          <div className="card-head">
-            <div className="row">
-              <StatusBadge status={poll.status} />
-              <span className="badge">{QUESTION_TYPE_SHORT[q.type]}</span>
-            </div>
+          <div className="card-head" style={{ justifyContent: 'flex-end' }}>
             <div className="row">
               <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
                 {poll.show_results ? 'Hide results' : 'Show results'}
