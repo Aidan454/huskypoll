@@ -1217,6 +1217,7 @@ textarea {
   font-size: 14px;
 }
 .present {
+  --poll-score-height: 90px;
   display: grid;
   grid-template-columns: 1fr 300px;
   gap: 20px;
@@ -1285,6 +1286,24 @@ textarea {
 .stat-label {
   color: var(--muted);
   font-size: 13px;
+}
+.poll-score-card {
+  height: var(--poll-score-height);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.poll-show-answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50%;
+  height: calc(var(--poll-score-height) / 2);
+  margin-top: 8px;
+  padding: 0 10px;
+  font-size: 16px;
+  line-height: 1;
+  border-radius: calc(var(--radius) / 2);
 }
 .code-input {
   font-family: var(--mono);

@@ -8,7 +8,7 @@
     margin: auto;
 }
 
-#hidden-btn-on, #hidden-btn-off, #open-btn-on, #open-btn-off {
+#open-btn-on, #open-btn-off {
     background-color: #e9e8ee;
 }
 
@@ -28,6 +28,6 @@
     filter: saturate(0.6);
 }
 
-#hidden-btn-off:hover, #open-btn-off:hover {
+#open-btn-off:hover {
     background-color: #f2f1f7;
 }
