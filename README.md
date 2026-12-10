@@ -85,3 +85,11 @@ Quick polls, single bank questions, and multi-question sets share the same instr
 Countdowns retain the elapsed time from their server response when browsing away and back; a fresh response after extending or reopening a poll updates the countdown.
 
 Navigation and countdown regression checks: `node --test frontend/src/components/polls/pollSetNavigation.test.js frontend/src/components/polls/countdownTime.test.js`. No database migration or new dependencies are needed.
+
+### Instructor interface modes
+
+Instructors and TAs can select **Lecture Mode** or **Editing Mode** in the top bar or live poll sidebar. Editing Mode is the initial default and keeps existing preparation/management functionality. Lecture Mode retains course selection, Quick Polls, the searchable bank question picker, lecture selection/Q&A, live results, individual responses and timer/open/close controls. It hides course creation, roster/grade/settings/activity navigation, bank management, save-to-bank, lecture edits/deletion and answer-key editing. Lecture selection defaults to Today, which creates a lecture through the existing polling workflow when needed. There is no separate attendance-taking screen; participation continues through existing polls.
+
+The preference is per account and per browser tab (sessionStorage, with an in-memory fallback), survives refresh, and never changes the current URL, course, poll or server permissions. Management URLs show a switch-to-editing prompt in Lecture Mode; an already-mounted management form stays mounted and hidden so switching back restores unfinished inputs. As before, navigating away or refreshing can discard unsaved form input. Close/save/cancel an open modal before switching. Administrator and student interfaces are unchanged. No backend, authentication, role or database changes are required.
+
+Mode policy and existing polling regression checks: `node --test frontend/src/components/instructor/modePolicy.test.js frontend/src/components/polls/*.test.js`.

@@ -1,3 +1,4 @@
+import { useInstructorMode } from '../instructor/modeContext.js'
 import QuestionSearch from '../QuestionSearch.jsx'
 import { matchesQuestion } from '../questionSearch.js'
 import { DurationField } from './DurationField.jsx'
@@ -12,6 +13,7 @@ import SessionSelect from './SessionSelect.jsx'
 
 /** Pick one question to open, or several to ask one at a time in the order chosen. */
 export default function OpenFromBank({ course, sessions, onOpened, onCancel, initialSessionId = '' }) {
+  const { lecture } = useInstructorMode()
   const banks = useApi('/banks')
   const [search, setSearch] = useState('')
   const [tags, setTags] = useState([])
@@ -66,7 +68,7 @@ export default function OpenFromBank({ course, sessions, onOpened, onCancel, ini
         {(list) =>
           list.length === 0 ? (
             <div className="alert alert-info">
-              You have no question banks yet. <Link to="/banks">Create one</Link>, or use Quick poll.
+              You have no question banks yet. {lecture ? 'Switch to Editing Mode to prepare saved questions, or use Quick poll.' : <><Link to="/banks">Create one</Link>, or use Quick poll.</>}
             </div>
           ) : (
             <Field label="Question bank">
