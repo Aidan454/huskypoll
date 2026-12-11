@@ -16,8 +16,21 @@ export function connectCourse(courseId, onMessage, onStatus = () => {}) {
   let retry = 0
   let timer = null
 
+  function retryLater() {
+    retry = Math.min(retry + 1, 6)
+    timer = setTimeout(open, 500 * 2 ** retry)
+  }
+
   function open() {
-    socket = new WebSocket(`${WS_BASE}/ws/courses/${courseId}`)
+    try {
+      socket = new WebSocket(`${WS_BASE}/ws/courses/${courseId}`)
+    } catch {
+      // A browser that refuses the address must not take the page down with it:
+      // the page still works, it just doesn't update live.
+      onStatus('disconnected')
+      if (!stopped) retryLater()
+      return
+    }
     socket.onopen = () => {
       retry = 0
       onStatus('connected')
@@ -33,8 +46,7 @@ export function connectCourse(courseId, onMessage, onStatus = () => {}) {
       onStatus('disconnected')
       // 4401 = not logged in, 4403 = not in this course: retrying won't help
       if (stopped || event.code === 4401 || event.code === 4403) return
-      retry = Math.min(retry + 1, 6)
-      timer = setTimeout(open, 500 * 2 ** retry)
+      retryLater()
     }
   }
 
