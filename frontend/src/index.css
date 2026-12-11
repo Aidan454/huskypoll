@@ -1611,8 +1611,6 @@ textarea {
 /* Instructor UI preference; existing page layouts and theme tokens are retained. */
 .instructor-mode { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
 .instructor-mode .btn { white-space: nowrap; }
-.poll-sidebar .instructor-mode { padding: 12px 0; justify-content: center; }
-.poll-sidebar .instructor-mode .btn:not(.btn-primary) { background: var(--surface); color: var(--text); }
 .mode-notice { margin-top: 16px; }
 @media (max-width: 640px) {
   .topbar-inner { flex-wrap: wrap; }

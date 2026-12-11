@@ -1,4 +1,3 @@
-import { InstructorModeSwitch } from '../instructor/InstructorMode.jsx'
 import { useInstructorMode } from '../instructor/modeContext.js'
 // Shared by single/quick polls and the multi-question presentation screen.
 import { createContext, useContext, useEffect, useState } from 'react'
@@ -103,7 +102,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
   // buttons and PollControls pinned to the bottom.
   const sidebar = (
     <>
-      <InstructorModeSwitch />
       <div className="poll-sidebar-info">
         <div>
           <div className="stat">{r?.responses ?? '–'}</div>
