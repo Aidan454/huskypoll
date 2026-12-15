@@ -53,6 +53,7 @@ export default function SettingsTab() {
           busy={saving}
           error={saveError}
           submitLabel="Save changes"
+          showTextSize
         />
       </div>
 
