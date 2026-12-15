@@ -55,4 +55,4 @@ src/
 ```
 ## Icons
 https://www.svgrepo.com/
-Lecture discussions: `/courses/:courseId/lectures/:sessionId/qa`, accessed through **Lectures → Q&A** by course members. The legacy `/qa` page redirects to Lectures. Instructor controls remain hidden from students. Discussion CSS is isolated in `pages/course/LectureQA.css`.
+Lecture discussions: `/courses/:courseId/lectures/:sessionId/qa` is a hidden feature for now with no UI links; the page remains reachable by direct URL for course members. The legacy `/qa` page redirects to Lectures. Students have no Lectures tab and are redirected to the course page if they open the lectures URL. Discussion CSS is isolated in `pages/course/LectureQA.css`.

@@ -223,7 +223,7 @@ docker compose -f compose.server.yml logs -f
 
 ## Lecture Q&A
 
-Questions require a lecture session and current course membership. Both students and instructors may post/reply. Use `/sessions/{session_id}/qa` and include `session_id` in `qa_changed` events. Archived courses are read-only; block lecture deletion if Q&A exists. Preserve legacy posts/replies during migrations.
+Questions require a lecture session and current course membership. Both students and instructors may post/reply. Use `/sessions/{session_id}/qa` and include `session_id` in `qa_changed` events. Archived courses are read-only; block lecture deletion if Q&A exists. Preserve legacy posts/replies during migrations. Lecture Q&A is a hidden feature for now: keep it out of the course UI, keep students on a course view with only Polls and History (no Lectures tab), and redirect students who visit the lectures URL.
 
 Roster uploads support `preview=true` on the import endpoint. Preview must remain read-only. Confirmation revalidates all rows and skips duplicates; malformed/conflicting identifiers are skipped and reported. Never drop missing students as part of the preview UI.
 
@@ -233,4 +233,4 @@ Roster uploads support `preview=true` on the import endpoint. Preview must remai
 
 ## Instructor interface modes
 
-`components/instructor/` owns the per-account, per-tab Lecture/Editing UI preference. Default to Editing. Only instructor/TA accounts use it; admins and students retain the existing UI. This is not authorization: keep backend membership and role checks unchanged. Switch without navigation or poll mutations, preserve mounted forms, and hide all management entry points (including direct bank/course management URLs) in Lecture Mode. Reuse QuickPoll/OpenFromBank and the shared poll display. Lecture selection/Q&A stay accessible; lecture CRUD and answer-key edits belong to Editing Mode.
+`components/instructor/` owns the per-account, per-tab Lecture/Editing UI preference. Default to Editing. Only instructor/TA accounts use it; admins and students retain the existing UI. This is not authorization: keep backend membership and role checks unchanged. Switch without navigation or poll mutations, preserve mounted forms, and hide all management entry points (including direct bank/course management URLs) in Lecture Mode. Reuse QuickPoll/OpenFromBank and the shared poll display. Lecture selection stays accessible; lecture CRUD and answer-key edits belong to Editing Mode.

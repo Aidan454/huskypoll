@@ -38,7 +38,6 @@ export default function CourseLayout() {
       return [
         { to: base, end: true, label: 'Polls', icon: 'polls' },
         { to: `${base}/history`, label: 'History', icon: 'history' },
-        { to: `${base}/lectures`, label: 'Lectures', icon: 'lectures' },
       ]
     }
     return visibleCourseTabs([

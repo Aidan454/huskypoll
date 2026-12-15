@@ -1,6 +1,6 @@
 import { useInstructorMode } from '../../components/instructor/modeContext.js'
 import { useState } from 'react'
-import { Link, useNavigate, useOutletContext } from 'react-router'
+import { useNavigate, useOutletContext } from 'react-router'
 import { api } from '../../api.js'
 import { ErrorBox, Field, Loaded, Modal, SortSelect } from '../../components/ui.jsx'
 import { formatDate, isStaff, todayIso } from '../../format.js'
@@ -102,7 +102,7 @@ export default function LecturesTab() {
         <div>
           <h2>Lectures</h2>
           <p className="small muted" style={{ margin: 0 }}>
-            Open a lecture’s Q&A to ask questions or join its discussion. Instructors can also run polls in each lecture.
+            Instructors can run polls in each lecture.
           </p>
         </div>
         <div className="row">
@@ -128,7 +128,6 @@ export default function LecturesTab() {
                     {s.is_auto && <span className="badge" style={{ marginLeft: 8 }}>Automatic</span>}
                   </span>
                   <span className="small muted">{s.poll_count} {s.poll_count === 1 ? 'poll' : 'polls'}</span>
-                  <Link className="btn btn-sm" to={`/courses/${course.id}/lectures/${s.id}/qa`}>Q&A ({s.qa_count})</Link>
                   {staff && <>
                   <button
                     type="button"

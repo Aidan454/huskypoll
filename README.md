@@ -60,7 +60,7 @@ line again (migrations run on start). Logs: `docker compose -f compose.server.ym
 
 ## Lecture Q&A
 
-Instructors open **Lectures → Q&A** to ask and answer questions in a specific lecture, even without an active poll. Students open the Q&A for a lecture with a live poll from the **Lecture Q&A** link on that poll; their course view has no Lectures tab. Discussions update live and archived courses are read-only. Existing unscoped posts and replies are retained in a labeled **Earlier course Q&A** lecture. Apply `alembic upgrade head` before using this feature.
+Lecture Q&A is a hidden feature for now: there are no Q&A links in the course UI, and students have no Lectures tab (visiting the lectures URL redirects them back to the course). The Q&A page remains available at `/courses/:courseId/lectures/:sessionId/qa`. Discussions update live and archived courses are read-only. Existing unscoped posts and replies are retained in a labeled **Earlier course Q&A** lecture. Apply `alembic upgrade head` before using this feature.
 
 ### Roster file preview
 
@@ -88,7 +88,7 @@ Navigation and countdown regression checks: `node --test frontend/src/components
 
 ### Instructor interface modes
 
-Instructors and TAs can select **Lecture Mode** or **Editing Mode** in the top bar or live poll sidebar. Editing Mode is the initial default and keeps existing preparation/management functionality. Lecture Mode retains course selection, Quick Polls, the searchable bank question picker, lecture selection/Q&A, live results, individual responses and timer/open/close controls. It hides course creation, roster/grade/settings/activity navigation, bank management, save-to-bank, lecture edits/deletion and answer-key editing. Lecture selection defaults to Today, which creates a lecture through the existing polling workflow when needed. There is no separate attendance-taking screen; participation continues through existing polls.
+Instructors and TAs can select **Lecture Mode** or **Editing Mode** in the top bar or live poll sidebar. Editing Mode is the initial default and keeps existing preparation/management functionality. Lecture Mode retains course selection, Quick Polls, the searchable bank question picker, lecture selection, live results, individual responses and timer/open/close controls. It hides course creation, roster/grade/settings/activity navigation, bank management, save-to-bank, lecture edits/deletion and answer-key editing. Lecture selection defaults to Today, which creates a lecture through the existing polling workflow when needed. There is no separate attendance-taking screen; participation continues through existing polls.
 
 The preference is per account and per browser tab (sessionStorage, with an in-memory fallback), survives refresh, and never changes the current URL, course, poll or server permissions. Management URLs show a switch-to-editing prompt in Lecture Mode; an already-mounted management form stays mounted and hidden so switching back restores unfinished inputs. As before, navigating away or refreshing can discard unsaved form input. Close/save/cancel an open modal before switching. Administrator and student interfaces are unchanged. No backend, authentication, role or database changes are required.
 
