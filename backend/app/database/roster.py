@@ -108,7 +108,7 @@ def _read_rows(rows: Iterable[Iterable]) -> list[dict]:
         raise HuskyPollError("could not find the header row (expected NetID / Email, or ID with Name or First Name / Last Name)")
 
     out = []
-    for rownum, row in enumerate(rows, start=header_row + 1):
+    for row in rows:
         row = list(row)
         rec = {key: row[i] for i, key in header_map.items() if i < len(row)}
         if not any(v not in (None, "") for v in rec.values()):
@@ -122,7 +122,7 @@ def _read_rows(rows: Iterable[Iterable]) -> list[dict]:
             rec["net_id"] = rec["net_id"].upper()
         if rec.get("email"):
             rec["email"] = rec["email"].lower()
-        rec["_row"] = rownum
+        rec["_row"] = len(out) + 1  # student rows are numbered from 1 (the file's header is not row 1)
         out.append(rec)
     return out
 
