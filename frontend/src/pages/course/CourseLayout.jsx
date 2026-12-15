@@ -45,7 +45,7 @@ export default function CourseLayout() {
       { to: base, end: true, label: 'Polls', icon: 'polls' },
       { to: `${base}/lectures`, label: 'Lectures', icon: 'lectures' },
       { to: `${base}/roster`, label: 'Roster', icon: 'roster' },
-      { to: `${base}/staff`, label: 'Instructors & TAs' },
+      { to: `${base}/staff`, label: 'Instructors & TAs', icon: 'staff' },
       { to: `${base}/grades`, label: 'Grades', icon: 'grades' },
       { to: `${base}/activity`, label: 'Activity', icon: 'activity' },
       { to: `${base}/settings`, label: 'Settings', icon: 'settings' },
