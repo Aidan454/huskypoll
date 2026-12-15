@@ -32,7 +32,6 @@ CREATE TABLE courses (
 	archived_at DATETIME, 
 	text_size INTEGER DEFAULT '100' NOT NULL, 
 	CONSTRAINT pk_courses PRIMARY KEY (id), 
-	CONSTRAINT uq_courses_term_subject_catalog UNIQUE (title, instructor_id, term, subject, catalog), 
 	CONSTRAINT ck_courses_points_nonneg CHECK (points_participation >= 0), 
 	CONSTRAINT ck_courses_text_size CHECK (text_size IN (100, 125, 150, 200)), 
 	CONSTRAINT uq_courses_join_code UNIQUE (join_code), 
@@ -109,7 +108,7 @@ CREATE TABLE questions (
 	author_id INTEGER NOT NULL, 
 	type VARCHAR(16) NOT NULL, 
 	body_md TEXT NOT NULL, 
-	tags JSON DEFAULT '[]' NOT NULL,
+	tags JSON DEFAULT '[]' NOT NULL, 
 	body_media_id INTEGER, 
 	explanation_md TEXT, 
 	explanation_media_id INTEGER, 
@@ -244,25 +243,25 @@ CREATE INDEX ix_course_instructors_user_id ON course_instructors (user_id);
 
 CREATE INDEX ix_enrollments_user_id ON enrollments (user_id);
 
-CREATE INDEX ix_question_banks_course_id ON question_banks (course_id);
-
 CREATE INDEX ix_question_banks_owner_id ON question_banks (owner_id);
+
+CREATE INDEX ix_question_banks_course_id ON question_banks (course_id);
 
 CREATE INDEX ix_lecture_sessions_course_id ON lecture_sessions (course_id, session_date);
 
-CREATE INDEX ix_questions_bank_id ON questions (bank_id);
-
 CREATE INDEX ix_questions_author_id ON questions (author_id);
 
-CREATE INDEX ix_course_questions_session_id ON course_questions (session_id);
+CREATE INDEX ix_questions_bank_id ON questions (bank_id);
 
 CREATE INDEX ix_course_questions_course_id ON course_questions (course_id);
 
-CREATE INDEX ix_polls_session_id ON polls (session_id);
+CREATE INDEX ix_course_questions_session_id ON course_questions (session_id);
 
 CREATE INDEX ix_polls_question_id ON polls (question_id);
 
 CREATE INDEX ix_polls_open_closes_at ON polls (closes_at) WHERE status = 'open';
+
+CREATE INDEX ix_polls_session_id ON polls (session_id);
 
 CREATE UNIQUE INDEX uq_polls_open_access_code ON polls (access_code) WHERE status = 'open';
 

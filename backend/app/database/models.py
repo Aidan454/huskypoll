@@ -209,7 +209,6 @@ class Course(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint("term", "subject", "catalog"),
         CheckConstraint("points_participation >= 0", name="points_nonneg"),
         CheckConstraint(f"text_size IN ({', '.join(map(str, TEXT_SIZES))})", name="text_size"),
     )

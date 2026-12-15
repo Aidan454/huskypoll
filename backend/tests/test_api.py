@@ -129,14 +129,15 @@ def test_course_term_subject_and_catalog_can_be_changed(app):
     assert updated["code"] == "OPIM 3101 (Fall 2027)"
 
 
-def test_course_identity_change_cannot_duplicate_another_course(app):
+def test_course_identity_change_can_match_another_course(app):
     prof = login(app, "pat.prof@uconn.edu", "prf00001", "Pat", "Prof", role="instructor")
     common = {"term": "Spring 2027", "subject": "CSE", "title": "Data Structures"}
     prof.post("/courses", json={**common, "catalog": "2050"})
     second = prof.post("/courses", json={**common, "catalog": "2100"}).json()
 
     r = prof.patch(f"/courses/{second['id']}", json={"catalog": "2050"})
-    assert r.status_code == 409
+    assert r.status_code == 200
+    assert r.json()["catalog"] == "2050"
 
 
 def test_only_instructors_can_change_course_identity(app, lecture):
