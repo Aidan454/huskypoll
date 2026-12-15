@@ -46,6 +46,12 @@ function LegacyQaRedirect() {
   return <Navigate to={isStaff(course) ? '../lectures' : '../'} replace />
 }
 
+/** Students do not have a Lectures tab or lecture list. */
+function LecturesRoute() {
+  const { course } = useOutletContext()
+  return isStaff(course) ? <LecturesTab /> : <Navigate to={`/courses/${course.id}`} replace />
+}
+
 const router = createBrowserRouter(
   [
     {
@@ -70,7 +76,7 @@ const router = createBrowserRouter(
                 { path: 'qa', element: <LegacyQaRedirect /> },
                 { path: 'lectures/:sessionId/qa', element: <LectureQA /> },
                 { path: 'live', element: <LiveTab />, handle: { hideHeader: true } },
-                { path: 'lectures', element: <LecturesTab /> },
+                { path: 'lectures', element: <LecturesRoute /> },
                 { path: 'roster', element: <RosterTab /> },
                 { path: 'staff', element: <StaffTab /> },
                 { path: 'grades', element: <GradesTab /> },
