@@ -6,6 +6,8 @@ import { ErrorBox, Field } from '../ui.jsx'
 import { useAction, useAuth } from '../../hooks.js'
 import styles from './LoginCard.module.css'
 
+const SHOW_EMAIL_LOGIN = false
+
 const DEMO_ACCOUNTS = [
   { label: 'Instructor', net_id: 'prf00001' },
   { label: 'TA', net_id: 'tas00001' },
@@ -35,10 +37,12 @@ export default function LoginCard2({ next = '/courses' }) {
         <p className={styles.subtitle}>Live polls for UConn classes</p>
       </div>
 
-      {/* No href yet */}
-      <a className="btn btn-primary btn-lg btn-block">
-        Log in with UConn email
-      </a>
+      {SHOW_EMAIL_LOGIN && (
+        // No href yet.
+        <a className="btn btn-primary btn-lg btn-block">
+          Log in with UConn email
+        </a>
+      )}
 
       <a className="btn btn-primary btn-lg btn-block" href={api.loginUrl(next)}>
         Log in with UConn NetID
