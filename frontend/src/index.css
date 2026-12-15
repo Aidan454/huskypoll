@@ -1237,35 +1237,9 @@ textarea {
   font-size: 14px;
 }
 .present {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 20px;
-  align-items: start;
-}
-/* keep the code and QR in view while scrolling through several questions */
-@media (min-width: 861px) {
-  .present > :last-child {
-    position: sticky;
-    top: 64px;
-  }
-}
-@media (max-width: 860px) {
-  .present {
-    grid-template-columns: 1fr;
-  }
-}
-/* A course text size zooms the page, which viewport media queries don't see,
-   so stack the columns by the page's own (zoomed) width instead. */
-[data-text-size] .page {
-  container-type: inline-size;
-}
-@container (max-width: 760px) {
-  .present {
-    grid-template-columns: 1fr;
-  }
-  .present > :last-child {
-    position: static;
-  }
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
 }
 .code-box {
   text-align: center;

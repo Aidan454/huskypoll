@@ -8,7 +8,6 @@ import PollControls from '../PollControls/PollControls.jsx'
 import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
 import QuestionEditor from '../QuestionEditor.jsx'
 import { ErrorBox, Modal } from '../ui.jsx'
-import { formatDateTime, pct } from '../../format.js'
 import { useAction, useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 
@@ -172,19 +171,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
               </button>
             </div>
           )}
-        </div>
-
-        <div>
-          <div className="stats">
-            <div className="card">
-              <div className="stat">{r && hasKey ? `${pct(r.correct, r.responses)}%` : '–'}</div>
-              <div className="stat-label">{hasKey ? 'Correct' : 'No answer key'}</div>
-            </div>
-          </div>
-          <p className="small muted" style={{ marginTop: 12 }}>
-            {poll.opened_at ? <>Opened {formatDateTime(poll.opened_at)}
-              {poll.closed_at && <> · closed {formatDateTime(poll.closed_at)}</>}</> : 'Not started yet'}
-          </p>
         </div>
       </div>
 
