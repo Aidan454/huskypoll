@@ -796,13 +796,17 @@ nav.tabs {
   -webkit-mask-image: url('./assets/person.svg');
   mask-image: url('./assets/person.svg');
 }
+.tab-icon-staff {
+  -webkit-mask-image: url('./assets/key.svg');
+  mask-image: url('./assets/key.svg');
+}
 .tab-icon-activity {
   -webkit-mask-image: url('./assets/clock-file.svg');
   mask-image: url('./assets/clock-file.svg');
 }
 .tab-icon-grades {
-  -webkit-mask-image: url('./assets/edit.svg');
-  mask-image: url('./assets/edit.svg');
+  -webkit-mask-image: url('./assets/graduation-hat.svg');
+  mask-image: url('./assets/graduation-hat.svg');
 }
 .tab-icon-settings {
   -webkit-mask-image: url('./assets/settings.svg');
