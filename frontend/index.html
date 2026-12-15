@@ -2,6 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Assets are built with relative paths (./assets/...). Without this, a deep link
+         such as /join/CODE (the QR code) loads /join/assets/... and the page stays white
+         when a web server like nginx serves dist/ directly. The backend inserts its own
+         <base> for a path prefix right after <head>, and the first <base> wins. -->
+    <base href="/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HuskyPoll</title>
