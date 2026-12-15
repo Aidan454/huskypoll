@@ -288,6 +288,32 @@ def test_full_lecture_flow(lecture):
     assert {"poll_open", "response_submit", "response_update", "poll_close", "export_participation"} <= events
 
 
+def test_participation_export_filters_by_section(lecture):
+    prof, ann, cid, q = lecture["prof"], lecture["ann"], lecture["cid"], lecture["q"]
+    for ident, section in (("aab11111", "011Lab"), ("bba22222", "012Lab")):
+        r = prof.post(f"/courses/{cid}/roster", json={"identifier": ident, "section": section})
+        assert r.status_code == 201, r.text
+
+    poll = prof.post(f"/courses/{cid}/polls", json={"question_id": q["id"]}).json()
+    option = ann.get(f"/polls/by-code/{poll['access_code']}").json()["question"]["options"][0]["id"]
+    assert ann.post(f"/polls/{poll['id']}/responses", json={"option_ids": [option]}).status_code == 200
+    prof.post(f"/polls/{poll['id']}/close")
+
+    assert prof.get(f"/courses/{cid}/participation/sections").json() == ["011Lab", "012Lab"]
+
+    # Only the requested section's students appear, and matching ignores case.
+    csv = prof.get(f"/courses/{cid}/export/participation.csv", params={"section": "011lab"})
+    assert csv.status_code == 200
+    lines = csv.text.strip().splitlines()
+    assert lines[0].startswith("Username,W1-") and lines[0].endswith("-PART")
+    assert lines[1:] == ["AAB11111,100"]
+
+    # The download only marks that section's dates as exported.
+    assert prof.get(f"/courses/{cid}/participation/sessions", params={"section": "011Lab"}).json()[0]["exported_at"]
+    assert prof.get(f"/courses/{cid}/participation/sessions", params={"section": "012Lab"}).json()[0]["exported_at"] is None
+    assert prof.get(f"/courses/{cid}/participation/sessions").json()[0]["exported_at"] is None
+
+
 def test_timed_poll_countdown_and_add_time(lecture):
     prof, ann, cid, q = lecture["prof"], lecture["ann"], lecture["cid"], lecture["q"]
 
