@@ -940,6 +940,7 @@ def test_roster_preview_is_read_only_and_confirm_revalidates(app, lecture):
     assert response.status_code == 200
     report = response.json()
     assert report["counts"] == {"added": 1, "unchanged": 1, "reactivated": 0, "invalid": 1, "duplicate": 1}
+    assert [row["row"] for row in report["rows"]] == [1, 2, 3, 4]
     assert len(report["missing"]) == 1
     assert prof.get(f"/courses/{cid}/roster").json() == original
     with app.state.session_factory() as db:
@@ -948,7 +949,7 @@ def test_roster_preview_is_read_only_and_confirm_revalidates(app, lecture):
     confirmed = prof.post(path, files=upload)
     assert confirmed.status_code == 200
     assert confirmed.json()["enrolled"] == 1
-    assert [row["row"] for row in confirmed.json()["skipped"]] == [4, 5]
+    assert [row["row"] for row in confirmed.json()["skipped"]] == [3, 4]
     assert len(prof.get(f"/courses/{cid}/roster").json()) == 3
     assert lecture["ann"].post(path + "?preview=true", files=upload).status_code == 403
 
@@ -999,7 +1000,7 @@ def test_roster_import_skips_conflicting_identifiers(lecture):
         b"NetID,Email\nbba22222,ann.able@uconn.edu\nnew12345,new12345@uconn.edu\n")})
     assert result.status_code == 200
     assert result.json()["enrolled"] == 1
-    assert result.json()["skipped"][0]["row"] == 2
+    assert result.json()["skipped"][0]["row"] == 1
 
 
 @pytest.mark.parametrize("spreadsheet", [False, True])

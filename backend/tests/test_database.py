@@ -135,8 +135,8 @@ def test_drop_missing_keeps_history(db, course_setup):
 def test_studentadmin_csv_normalizes_case():
     rows = read_studentadmin_csv("\ufeffNetID,Email\r\nabc12345,Ann.Able@UConn.edu\r\n,\r\nXyz67890 , BOB@uconn.edu\r\n")
     assert [(r["net_id"], r["email"], r["_row"]) for r in rows] == [
-        ("ABC12345", "ann.able@uconn.edu", 2),
-        ("XYZ67890", "bob@uconn.edu", 4),
+        ("ABC12345", "ann.able@uconn.edu", 1),
+        ("XYZ67890", "bob@uconn.edu", 2),
     ]
     with pytest.raises(svc.HuskyPollError, match="header row"):
         read_studentadmin_csv("hello,world\n1,2\n")
