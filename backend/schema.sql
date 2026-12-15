@@ -32,7 +32,7 @@ CREATE TABLE courses (
 	archived_at DATETIME, 
 	text_size INTEGER DEFAULT '100' NOT NULL, 
 	CONSTRAINT pk_courses PRIMARY KEY (id), 
-	CONSTRAINT uq_courses_term_subject_catalog UNIQUE (term, subject, catalog), 
+	CONSTRAINT uq_courses_term_subject_catalog UNIQUE (title, instructor_id, term, subject, catalog), 
 	CONSTRAINT ck_courses_points_nonneg CHECK (points_participation >= 0), 
 	CONSTRAINT ck_courses_text_size CHECK (text_size IN (100, 125, 150, 200)), 
 	CONSTRAINT uq_courses_join_code UNIQUE (join_code), 
