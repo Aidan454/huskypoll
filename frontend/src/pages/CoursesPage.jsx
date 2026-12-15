@@ -66,14 +66,13 @@ function TextSizePicker({ value, onChange }) {
   )
 }
 
-export function CourseForm({ initial, onSubmit, busy, error, submitLabel, onCancel }) {
+export function CourseForm({ initial, onSubmit, busy, error, submitLabel, onCancel, showTextSize = false }) {
   const [form, setForm] = useState(
     initial ?? {
       term: guessTerm(),
       subject: '',
       catalog: '',
       title: '',
-      text_size: DEFAULT_TEXT_SIZE,
     },
   )
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -105,10 +104,12 @@ export function CourseForm({ initial, onSubmit, busy, error, submitLabel, onCanc
       <Field label="Course title">
         <input value={form.title} onChange={set('title')} required placeholder="Data Structures" maxLength={200} />
       </Field>
-      <TextSizePicker
-        value={form.text_size ?? DEFAULT_TEXT_SIZE}
-        onChange={(size) => setForm((f) => ({ ...f, text_size: size }))}
-      />
+      {showTextSize && (
+        <TextSizePicker
+          value={form.text_size ?? DEFAULT_TEXT_SIZE}
+          onChange={(size) => setForm((f) => ({ ...f, text_size: size }))}
+        />
+      )}
       <ErrorBox error={error} />
       <div className="form-actions">
         {onCancel && (

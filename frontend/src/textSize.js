@@ -1,7 +1,7 @@
 /**
- * Course text size: picked on the course form, it makes the course's pages
- * bigger for its instructors and TAs (e.g. on a lecture projector). Students
- * always see the normal size (100%).
+ * Course text size: picked in the course Settings tab, it makes the course's
+ * pages bigger for its instructors and TAs (e.g. on a lecture projector).
+ * Students always see the normal size (100%).
  */
 import { isStaff } from './format.js'
 
