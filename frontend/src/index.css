@@ -452,8 +452,8 @@ textarea {
   min-height: 0;
   width: 100%;
 }
-/* Rail contents: timer on top, then the join code/QR, then the add-time
-   button, with the poll controls pinned to the bottom. */
+/* Rail contents: timer and join code/QR on top, with the add-time button and
+   poll controls pinned to the bottom. */
 .poll-sidebar-info {
   display: flex;
   flex-direction: column;
@@ -472,14 +472,14 @@ textarea {
 .poll-sidebar-summary .countdown {
   border-radius: 10px;
 }
-.poll-sidebar-timer {
+.poll-sidebar-add-time {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  width: 100%;
 }
-.poll-sidebar-timer .btn {
+.poll-sidebar-add-time .btn {
   border-radius: 999px;
 }
 .poll-sidebar-code {

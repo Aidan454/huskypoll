@@ -97,8 +97,8 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     (q.type === 'free_text' && Boolean(q.text_answer)) ||
     (q.type === 'numeric' && q.numeric_answer !== null && q.numeric_answer !== undefined)
 
-  // Timer at the top, then the join code/QR and the add-time button, with the
-  // step-through buttons and PollControls pinned to the bottom.
+  // Timer at the top, then the join code/QR. The add-time button, step-through
+  // buttons and PollControls stay pinned to the bottom so the QR can't move them.
   const sidebar = (
     <>
       <div className="poll-sidebar-info">
@@ -113,8 +113,10 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
             <div className="code-big">{poll.access_code}</div>
           </div>
         )}
+      </div>
+      <div className="poll-sidebar-actions">
         {poll.duration_seconds !== null && poll.status !== 'draft' && (
-          <div className="poll-sidebar-timer">
+          <div className="poll-sidebar-add-time">
             <AddTimeButton
               onClick={() => addTime(30)}
               busy={addingTime}
@@ -122,8 +124,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
             />
           </div>
         )}
-      </div>
-      <div className="poll-sidebar-actions">
         {stepper && <div className="poll-sidebar-stepper">{stepper}</div>}
         <div className="poll-sidebar-controls">
           <PollControls
