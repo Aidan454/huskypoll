@@ -145,15 +145,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
       {sidebarEl && createPortal(sidebar, sidebarEl)}
       <div className="present">
         <div>
-          <div className="card-head">
-            {hasKey && (
-              <div className="row">
-                <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
-                  {poll.show_results ? 'Hide answer' : 'Show answer'}
-                </button>
-              </div>
-            )}
-          </div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
           <QuestionBody question={q} />
           <h3 style={{ marginTop: 8 }}>Results</h3>
@@ -168,6 +159,13 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
               {poll.status === 'closed' && poll.show_results && <AnswerKey question={q} />}
               <button type="button" className="btn btn-sm" onClick={() => setEditingKey(true)}>
                 Edit answer key / explanation
+              </button>
+            </div>
+          )}
+          {hasKey && poll.status === 'closed' && (
+            <div className="row" style={{ marginTop: 16 }}>
+              <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
+                {poll.show_results ? 'Hide answer' : 'Show answer'}
               </button>
             </div>
           )}

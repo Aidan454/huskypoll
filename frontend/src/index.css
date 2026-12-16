@@ -1240,6 +1240,7 @@ textarea {
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
+  padding-top: 48px;
 }
 .code-box {
   text-align: center;
