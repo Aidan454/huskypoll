@@ -7,11 +7,22 @@ import unlocked from '../../assets/unlocked.svg'
 import play from '../../assets/play.svg'
 import stop from '../../assets/stop.svg'
 
-export default function PollControls({showResults = false, onToggleResults, isOpen = false, onToggleOpen, busy = false}){
+export default function PollControls({showResults = false, onToggleResults, isOpen = false, onToggleOpen, busy = false, onAddTime, addTimeBusy = false, addTimeTitle = 'Add 30 seconds'}){
+    const adding = busy || addTimeBusy
     return (
     <>
     <div className="poll-controls">
-        {/* add a regular (non toggle button here for adding 30 sec) */}
+        {onAddTime && (
+            <button
+                type="button"
+                className="poll-controls-add-time"
+                onClick={onAddTime}
+                disabled={adding}
+                title={addTimeTitle}
+            >
+                {addTimeBusy='+30s'}
+            </button>
+        )}
         <ToggleButton
             id='hidden-btn'
             on={eye}
