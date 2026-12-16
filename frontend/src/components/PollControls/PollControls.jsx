@@ -2,8 +2,8 @@ import ToggleButton from '../ToggleButton/ToggleButton'
 import './PollControls.css'
 import eye from '../../assets/eye.svg'
 import eyeSlash from '../../assets/eye-slash.svg'
-import locked from '../../assets/locked.svg'
-import unlocked from '../../assets/unlocked.svg'
+// import locked from '../../assets/locked.svg'
+// import unlocked from '../../assets/unlocked.svg'
 import play from '../../assets/play.svg'
 import stop from '../../assets/stop.svg'
 
@@ -32,7 +32,8 @@ export default function PollControls({showResults = false, onToggleResults, isOp
             label={showResults ? 'Hide results' : 'Show results'}
             disabled={busy}
         />
-        <ToggleButton id='open-btn' on={unlocked} off={locked} />
+        {/* TODO: add poll locking functionality to lock toggle button*/}
+        {/* <ToggleButton id='open-btn' on={unlocked} off={locked} /> */}
         <ToggleButton
             id='play-btn'
             on={stop}
