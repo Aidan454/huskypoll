@@ -32,7 +32,8 @@ export default function PollControls({showResults = false, onToggleResults, isOp
             label={showResults ? 'Hide results' : 'Show results'}
             disabled={busy}
         />
-        <ToggleButton id='open-btn' on={unlocked} off={locked} />
+        {/* TODO: add poll locking functionality to lock toggle button*/}
+        {/* <ToggleButton id='open-btn' on={unlocked} off={locked} /> */}
         <ToggleButton
             id='play-btn'
             on={stop}
