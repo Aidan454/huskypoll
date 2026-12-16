@@ -1,4 +1,3 @@
-import { useInstructorMode } from '../../components/instructor/modeContext.js'
 // Multi-question presentation: reuse the exact frame and controls of a quick poll.
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
@@ -11,7 +10,6 @@ import { connectCourse } from '../../live.js'
 import { courseTextSizeProps } from '../../textSize.js'
 
 export default function LiveTab() {
-  const { lecture } = useInstructorMode()
   const { course } = useOutletContext()
   const [params, setParams] = useSearchParams()
   const sessionId = params.get('session')
@@ -24,7 +22,7 @@ export default function LiveTab() {
     if (['poll_opened', 'poll_closed', 'poll_extended', 'results', 'results_hidden'].includes(msg.type)) reload()
   }), [course.id, reload])
 
-  const [remove, removing, removeError] = useAction(async (poll) => {
+  const [removing, removeError] = useAction(async (poll) => {
     await api.delete(`/polls/${poll.id}`)
     const next = new URLSearchParams(params)
     next.delete('question')
@@ -38,7 +36,7 @@ export default function LiveTab() {
   if (polls.error) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><ErrorBox error={polls.error} /></PollFrame>
   if (!polls.data) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><Loading /></PollFrame>
 
-  const { set, current, shown, index } = pollSetView(polls.data, params.get('from'), params.get('question'))
+  const { set, shown, index } = pollSetView(polls.data, params.get('from'), params.get('question'))
 
   function select(poll) {
     const next = new URLSearchParams(params)
