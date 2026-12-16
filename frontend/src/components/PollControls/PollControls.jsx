@@ -20,7 +20,7 @@ export default function PollControls({showResults = false, onToggleResults, isOp
                 disabled={adding}
                 title={addTimeTitle}
             >
-                {addTimeBusy='+30s'}
+                +30s
             </button>
         )}
         <ToggleButton
