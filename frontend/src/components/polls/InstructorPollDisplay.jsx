@@ -97,31 +97,29 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     (q.type === 'free_text' && Boolean(q.text_answer)) ||
     (q.type === 'numeric' && q.numeric_answer !== null && q.numeric_answer !== undefined)
 
-  // Live answer count, join code/QR and the timer, with the step-through
-  // buttons and PollControls pinned to the bottom.
+  // Timer at the top, then the join code/QR and the add-time button, with the
+  // step-through buttons and PollControls pinned to the bottom.
   const sidebar = (
     <>
       <div className="poll-sidebar-info">
-        <div>
-          <div className="stat">{r?.responses ?? '–'}</div>
-          <div className="stat-label">Answers</div>
-        </div>
+        {(poll.seconds_remaining !== null || poll.duration_seconds !== null) && (
+          <div className="poll-sidebar-summary">
+            <PollCountdown seconds={poll.seconds_remaining} receivedAt={receivedAt} />
+          </div>
+        )}
         {open && poll.access_code && (
           <div className="poll-sidebar-code">
             <img className="qr" src={api.qrUrl(poll.id)} alt={`QR code for ${poll.join_url}`} />
             <div className="code-big">{poll.access_code}</div>
           </div>
         )}
-        {(poll.seconds_remaining !== null || poll.duration_seconds !== null) && (
+        {poll.duration_seconds !== null && poll.status !== 'draft' && (
           <div className="poll-sidebar-timer">
-            <PollCountdown seconds={poll.seconds_remaining} receivedAt={receivedAt} />
-            {poll.duration_seconds !== null && poll.status !== 'draft' && (
-              <AddTimeButton
-                onClick={() => addTime(30)}
-                busy={addingTime}
-                title={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
-              />
-            )}
+            <AddTimeButton
+              onClick={() => addTime(30)}
+              busy={addingTime}
+              title={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
+            />
           </div>
         )}
       </div>
@@ -144,6 +142,10 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     <>
       {sidebarEl && createPortal(sidebar, sidebarEl)}
       <div className="present">
+        <div className="present-stat">
+          <div className="stat">{r?.responses ?? '–'}</div>
+          <div className="stat-label">Answers</div>
+        </div>
         <div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
           <QuestionBody question={q} />
