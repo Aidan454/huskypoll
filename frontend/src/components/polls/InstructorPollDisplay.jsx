@@ -116,15 +116,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
         )}
       </div>
       <div className="poll-sidebar-actions">
-        {poll.duration_seconds !== null && poll.status !== 'draft' && (
-          <div className="poll-sidebar-add-time">
-            <AddTimeButton
-              onClick={() => addTime(30)}
-              busy={addingTime}
-              title={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
-            />
-          </div>
-        )}
         {stepper && <div className="poll-sidebar-stepper">{stepper}</div>}
         <div className="poll-sidebar-controls">
           <PollControls
