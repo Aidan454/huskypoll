@@ -3,7 +3,7 @@ import { remainingSeconds } from './polls/countdownTime.js'
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { answerText, formatTime, pct } from '../format.js'
-import { useAction, useApi } from '../hooks.js'
+import { useAction } from '../hooks.js'
 import { ErrorBox } from './ui.jsx'
 import Markdown from './Markdown.jsx'
 
@@ -157,23 +157,18 @@ export function AddTimeButton({ onClick, busy = false, title = 'Add 30 seconds' 
 /**
  * A student answers an open poll. Re-submitting while the poll is open changes the answer.
  * `poll` is a PollOut (with my_response); onSaved(myResponse) after each save.
- * When the instructor shows results, `results` (or the poll's own results endpoint)
- * marks the correct options, and the student's chosen wrong options.
+ * Shared results show vote counts only; the answer key is revealed once the poll closes.
  */
-export function AnswerForm({ poll, onSaved, expired = false, results }) {
+export function AnswerForm({ poll, onSaved, expired = false }) {
   const q = poll.question
   const mine = poll.my_response
   const [optionIds, setOptionIds] = useState(mine?.option_ids ?? [])
   const [text, setText] = useState(mine?.text_answer ?? '')
   const [num, setNum] = useState(mine?.numeric_answer ?? '')
   const [saved, setSaved] = useState(mine ?? null)
-  const fetched = useApi(!results && poll.show_results ? `/polls/${poll.id}/results` : null)
-  const shown = results ?? (poll.show_results ? fetched.data : undefined)
-  const correctIds = new Set(
-    (shown?.options ?? [])
-      .filter((o) => o.is_correct)
-      .map((o) => o.option_id),
-  )
+  // q.options only carries is_correct once the poll is closed (and AnswerForm is only
+  // used while it is open), so shared results never mark the answer for students.
+  const correctIds = new Set((q.options ?? []).filter((o) => o.is_correct).map((o) => o.id))
 
   const [submit, busy, error] = useAction(async () => {
     const body = { option_ids: [] }

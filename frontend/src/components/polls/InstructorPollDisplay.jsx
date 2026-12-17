@@ -52,6 +52,7 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
   const results = useApi(`/polls/${poll.id}/results`)
   const { setData: setResults } = results
   const [editingKey, setEditingKey] = useState(false)
+  const [showAnswer, setShowAnswer] = useState(false)
   const [notice, setNotice] = useState(null)
   const q = poll.question
 
@@ -149,16 +150,20 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
         <div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
           <QuestionBody question={q} />
-          <h3 style={{ marginTop: 8 }}>Results</h3>
-          {results.error ? (
-            <ErrorBox error={results.error} />
-          ) : (
-            <ResultsView question={q} results={r} revealCorrect={poll.show_results} />
+          {poll.show_results && (
+            <>
+              <h3 style={{ marginTop: 8 }}>Results</h3>
+              {results.error ? (
+                <ErrorBox error={results.error} />
+              ) : (
+                <ResultsView question={q} results={r} revealCorrect={showAnswer} />
+              )}
+            </>
           )}
           {!open && !lecture && (
             <div style={{ marginTop: 16 }}>
               {notice && <div className="alert alert-success">{notice}</div>}
-              {poll.status === 'closed' && poll.show_results && <AnswerKey question={q} />}
+              {poll.status === 'closed' && showAnswer && <AnswerKey question={q} />}
               <button type="button" className="btn btn-sm" onClick={() => setEditingKey(true)}>
                 Edit answer key / explanation
               </button>
@@ -166,8 +171,8 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
           )}
           {hasKey && poll.status === 'closed' && (
             <div className="row" style={{ marginTop: 16 }}>
-              <button type="button" className="btn btn-sm" onClick={() => toggleShare()} disabled={externalBusy || sharing}>
-                {poll.show_results ? 'Hide answer' : 'Show answer'}
+              <button type="button" className="btn btn-sm" onClick={() => setShowAnswer((v) => !v)}>
+                {showAnswer ? 'Hide answer' : 'Show answer'}
               </button>
             </div>
           )}
