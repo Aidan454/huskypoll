@@ -1,4 +1,3 @@
-import { useInstructorMode } from '../../components/instructor/modeContext.js'
 // Multi-question presentation: reuse the exact frame and controls of a quick poll.
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
@@ -11,7 +10,6 @@ import { connectCourse } from '../../live.js'
 import { courseTextSizeProps } from '../../textSize.js'
 
 export default function LiveTab() {
-  const { lecture } = useInstructorMode()
   const { course } = useOutletContext()
   const [params, setParams] = useSearchParams()
   const sessionId = params.get('session')
@@ -24,7 +22,7 @@ export default function LiveTab() {
     if (['poll_opened', 'poll_closed', 'poll_extended', 'results', 'results_hidden'].includes(msg.type)) reload()
   }), [course.id, reload])
 
-  const [remove, removing, removeError] = useAction(async (poll) => {
+  const [removing, removeError] = useAction(async (poll) => {
     await api.delete(`/polls/${poll.id}`)
     const next = new URLSearchParams(params)
     next.delete('question')
@@ -38,7 +36,7 @@ export default function LiveTab() {
   if (polls.error) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><ErrorBox error={polls.error} /></PollFrame>
   if (!polls.data) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><Loading /></PollFrame>
 
-  const { set, current, shown, index } = pollSetView(polls.data, params.get('from'), params.get('question'))
+  const { set, shown, index } = pollSetView(polls.data, params.get('from'), params.get('question'))
 
   function select(poll) {
     const next = new URLSearchParams(params)
@@ -67,12 +65,6 @@ export default function LiveTab() {
   return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}>
     <ErrorBox error={removeError} />
     {!shown ? <div className="card empty">No questions remain in this poll. <Link to={`/courses/${course.id}`}>Back to all polls</Link></div> : <>
-      <div className="poll-set-hint small muted" role="status">
-        {shown.status === 'draft' && <span>This question has not started. Use “Open poll” to start it. </span>}
-        {current && current.id !== shown.id && <span>Question {set.indexOf(current) + 1} is still accepting answers. Opening this question closes it and keeps its answers. <button type="button" className="linkbtn" disabled={starting} onClick={() => select(current)}>Return to live question</button></span>}
-        {!current && set.every((p) => p.status === 'closed') && <span>All {set.length} questions are closed. Use Previous and Next to review their results.</span>}
-        {!lecture && shown.status === 'draft' && <button type="button" className="linkbtn" disabled={starting || removing} onClick={() => remove(shown)}>Remove this queued question</button>}
-      </div>
       <InstructorPoll key={shown.id} poll={shown} reloadPoll={reload} externalBusy={starting || removing} receivedAt={shown.countdownReceivedAt ?? polls.receivedAt} stepper={stepper}
         setPoll={(updated) => setData((list) => list.map((p) => p.id === updated.id ? { ...updated, countdownReceivedAt: performance.now() } : p))} onOpen={openSelected} />
     </>}

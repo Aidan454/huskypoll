@@ -47,7 +47,7 @@ function SharedResults({ poll, liveResults }) {
   return (
     <div style={{ marginTop: 16 }}>
       <h3>Class results</h3>
-      <ResultsView question={poll.question} results={results} />
+      <ResultsView question={poll.question} results={results} revealCorrect={false} />
     </div>
   )
 }
