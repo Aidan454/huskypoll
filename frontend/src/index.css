@@ -452,8 +452,8 @@ textarea {
   min-height: 0;
   width: 100%;
 }
-/* Rail contents: answers on top, then the join code/QR, then the timer, with
-   the poll controls pinned to the bottom. */
+/* Rail contents: timer and join code/QR on top, with the add-time button and
+   poll controls pinned to the bottom. */
 .poll-sidebar-info {
   display: flex;
   flex-direction: column;
@@ -462,12 +462,25 @@ textarea {
   width: 100%;
   text-align: center;
 }
-.poll-sidebar-timer {
+.poll-sidebar-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+.poll-sidebar-summary .countdown {
+  border-radius: 10px;
+}
+.poll-sidebar-add-time {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  width: 100%;
+}
+.poll-sidebar-add-time .btn {
+  border-radius: 999px;
 }
 .poll-sidebar-code {
   display: flex;
@@ -478,12 +491,6 @@ textarea {
 }
 .poll-sidebar .code-big {
   color: var(--color-white);
-}
-.poll-sidebar .stat {
-  color: var(--color-white);
-}
-.poll-sidebar .stat-label {
-  color: #cfd8ee;
 }
 .poll-sidebar-code a {
   color: #8fb0ff;
@@ -1240,6 +1247,20 @@ textarea {
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
+  padding-top: 4px;
+}
+.present-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 16px;
+  text-align: right;
+  margin-bottom: 16px;
+}
+.present-stat .stat,
+.present-stat .stat-label {
+  font-size: 16px;
 }
 .code-box {
   text-align: center;

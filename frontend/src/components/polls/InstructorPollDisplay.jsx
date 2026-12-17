@@ -98,35 +98,33 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     (q.type === 'free_text' && Boolean(q.text_answer)) ||
     (q.type === 'numeric' && q.numeric_answer !== null && q.numeric_answer !== undefined)
 
-  // Live answer count, join code/QR and the timer, with the step-through
-  // buttons and PollControls pinned to the bottom.
+  // Timer at the top, then the join code/QR. The add-time button, step-through
+  // buttons and PollControls stay pinned to the bottom so the QR can't move them.
   const sidebar = (
     <>
       <div className="poll-sidebar-info">
-        <div>
-          <div className="stat">{r?.responses ?? '–'}</div>
-          <div className="stat-label">Answers</div>
-        </div>
+        {(poll.seconds_remaining !== null || poll.duration_seconds !== null) && (
+          <div className="poll-sidebar-summary">
+            <PollCountdown seconds={poll.seconds_remaining} receivedAt={receivedAt} />
+          </div>
+        )}
         {open && poll.access_code && (
           <div className="poll-sidebar-code">
             <img className="qr" src={api.qrUrl(poll.id)} alt={`QR code for ${poll.join_url}`} />
             <div className="code-big">{poll.access_code}</div>
           </div>
         )}
-        {(poll.seconds_remaining !== null || poll.duration_seconds !== null) && (
-          <div className="poll-sidebar-timer">
-            <PollCountdown seconds={poll.seconds_remaining} receivedAt={receivedAt} />
-            {poll.duration_seconds !== null && poll.status !== 'draft' && (
-              <AddTimeButton
-                onClick={() => addTime(30)}
-                busy={addingTime}
-                title={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
-              />
-            )}
-          </div>
-        )}
       </div>
       <div className="poll-sidebar-actions">
+        {poll.duration_seconds !== null && poll.status !== 'draft' && (
+          <div className="poll-sidebar-add-time">
+            <AddTimeButton
+              onClick={() => addTime(30)}
+              busy={addingTime}
+              title={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
+            />
+          </div>
+        )}
         {stepper && <div className="poll-sidebar-stepper">{stepper}</div>}
         <div className="poll-sidebar-controls">
           <PollControls
@@ -145,16 +143,11 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
     <>
       {sidebarEl && createPortal(sidebar, sidebarEl)}
       <div className="present">
+        <div className="present-stat">
+          <div className="stat">{r?.responses ?? '–'}</div>
+          <div className="stat-label">Answers</div>
+        </div>
         <div>
-          <div className="card-head">
-            {hasKey && (
-              <div className="row">
-                <button type="button" className="btn btn-sm" onClick={() => setShowAnswer((v) => !v)}>
-                  {showAnswer ? 'Hide answer' : 'Show answer'}
-                </button>
-              </div>
-            )}
-          </div>
           <ErrorBox error={shareError || closeError || reopenError || addTimeError} />
           <QuestionBody question={q} />
           {poll.show_results && (
@@ -173,6 +166,13 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
               {poll.status === 'closed' && showAnswer && <AnswerKey question={q} />}
               <button type="button" className="btn btn-sm" onClick={() => setEditingKey(true)}>
                 Edit answer key / explanation
+              </button>
+            </div>
+          )}
+          {hasKey && poll.status === 'closed' && (
+            <div className="row" style={{ marginTop: 16 }}>
+              <button type="button" className="btn btn-sm" onClick={() => setShowAnswer((v) => !v)}>
+                {showAnswer ? 'Hide answer' : 'Show answer'}
               </button>
             </div>
           )}
