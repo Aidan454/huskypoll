@@ -8,6 +8,29 @@
     margin: auto;
 }
 
+.poll-controls-add-time {
+    height: 2.9em;
+    padding: 0 0.85em;
+    border: none;
+    border-radius: 100px;
+    background-color: #e9e8ee;
+    color: black;
+    font: inherit;
+    font-size: 0.85em;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.poll-controls-add-time:hover:not(:disabled) {
+    background-color: #f2f1f7;
+}
+
+.poll-controls-add-time:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
 #hidden-btn-on, #hidden-btn-off, #open-btn-on, #open-btn-off {
     background-color: #e9e8ee;
 }

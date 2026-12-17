@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { api } from '../../api.js'
 import PollControls from '../PollControls/PollControls.jsx'
-import { AddTimeButton, AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
+import { AnswerKey, PollCountdown, QuestionBody, ResultsView } from '../PollParts.jsx'
 import QuestionEditor from '../QuestionEditor.jsx'
 import { ErrorBox, Modal } from '../ui.jsx'
 import { useAction, useApi } from '../../hooks.js'
@@ -116,15 +116,6 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
         )}
       </div>
       <div className="poll-sidebar-actions">
-        {poll.duration_seconds !== null && poll.status !== 'draft' && (
-          <div className="poll-sidebar-add-time">
-            <AddTimeButton
-              onClick={() => addTime(30)}
-              busy={addingTime}
-              title={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
-            />
-          </div>
-        )}
         {stepper && <div className="poll-sidebar-stepper">{stepper}</div>}
         <div className="poll-sidebar-controls">
           <PollControls
@@ -133,6 +124,9 @@ export function InstructorPoll({ poll, setPoll, reloadPoll, onOpen, externalBusy
             isOpen={open}
             onToggleOpen={() => (open ? close() : reopen())}
             busy={externalBusy || sharing || closing || reopening}
+            onAddTime={poll.duration_seconds !== null && poll.status !== 'draft' ? () => addTime(30) : undefined}
+            addTimeBusy={addingTime}
+            addTimeTitle={poll.status === 'closed' ? 'Reopen with 30 more seconds' : 'Add 30 seconds'}
           />
         </div>
       </div>
