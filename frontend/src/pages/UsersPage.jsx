@@ -4,11 +4,13 @@ import { Navigate } from 'react-router'
 import { api } from '../api.js'
 import { ErrorBox, Loaded } from '../components/ui.jsx'
 import { useAction, useApi, useAuth } from '../hooks.js'
+import { usePageTitle } from '../title.js'
 
 const ROLES = ['admin', 'instructor', 'ta', 'student', 'guest']
 
 export default function UsersPage() {
   const { user } = useAuth()
+  usePageTitle('Users')
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('')

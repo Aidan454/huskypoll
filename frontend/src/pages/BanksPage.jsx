@@ -5,6 +5,7 @@ import { api } from '../api.js'
 import { ErrorBox, Field, Loaded, Modal } from '../components/ui.jsx'
 import { isStaff } from '../format.js'
 import { useAction, useApi, useAuth } from '../hooks.js'
+import { usePageTitle } from '../title.js'
 
 /** Name, description and (optional) course for a bank. Shared with the bank page. */
 export function BankForm({ initial, onSubmit, busy, error, submitLabel, onCancel }) {
@@ -103,5 +104,6 @@ function BankCollections() {
 }
 
 export default function BanksPage() {
+  usePageTitle('Question banks')
   return <QuestionLibrary collections={<BankCollections />} />
 }

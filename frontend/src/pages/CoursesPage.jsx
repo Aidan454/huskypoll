@@ -6,6 +6,7 @@ import { ErrorBox, Field, Loaded, Modal} from '../components/ui.jsx'
 import { canTeach, isStaff } from '../format.js'
 import { useAction, useApi, useAuth } from '../hooks.js'
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES } from '../textSize.js'
+import { usePageTitle } from '../title.js'
 
 function CourseCard({ course }) {
   return (
@@ -127,6 +128,7 @@ export function CourseForm({ initial, onSubmit, busy, error, submitLabel, onCanc
 
 export default function CoursesPage() {
   const { lecture } = useInstructorMode()
+  usePageTitle('Courses')
   const { user } = useAuth()
   const navigate = useNavigate()
   const [showArchived, setShowArchived] = useState(false)

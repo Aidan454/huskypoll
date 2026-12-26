@@ -7,6 +7,24 @@ import { ErrorBox, Loading} from '../../components/ui.jsx'
 import { isStaff } from '../../format.js'
 import { useApi } from '../../hooks.js'
 import { courseTextSizeProps } from '../../textSize.js'
+import { usePageTitle } from '../../title.js'
+
+/** The page section named in the browser tab for a course URL, e.g. "Grades". */
+function sectionFor(pathname, courseId) {
+  const base = `/courses/${courseId}`
+  const rest = pathname.replace(/\/+$/, '').slice(base.length)
+  if (!rest) return 'Polls'
+  if (rest === '/history') return 'History'
+  if (rest === '/live') return 'Live'
+  if (rest === '/lectures') return 'Lectures'
+  if (/^\/lectures\/[^/]+\/qa$/.test(rest)) return 'Q&A'
+  if (rest === '/roster') return 'Roster'
+  if (rest === '/staff') return 'Instructors & TAs'
+  if (rest === '/grades') return 'Grades'
+  if (rest === '/activity') return 'Activity'
+  if (rest === '/settings') return 'Settings'
+  return null
+}
 
 /** True when the current URL is this tab's page (or one of its subpages). */
 function isTabActive(tab, pathname) {
@@ -29,6 +47,10 @@ export default function CourseLayout() {
   const [openedPath, setOpenedPath] = useState(null)
 
   const data = course.data
+  usePageTitle(
+    sectionFor(pathname, courseId),
+    data ? `${data.subject} ${data.catalog}` : null,
+  )
   const studentTabs = Boolean(data) && !isStaff(data)
 
   const tabs = useMemo(() => {
