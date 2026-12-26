@@ -47,6 +47,11 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Reserve the scrollbar strip so pages don't shift when one appears. */
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   min-width: 320px;
