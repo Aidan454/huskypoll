@@ -5,7 +5,7 @@ import { api } from '../../api.js'
 import { pollSetView, openSetQuestion } from '../../components/polls/pollSetNavigation.js'
 import { InstructorPoll, PollBackLink, PollFrame } from '../../components/polls/InstructorPollDisplay.jsx'
 import { ErrorBox, Loading } from '../../components/ui.jsx'
-import { useAction, useApi } from '../../hooks.js'
+import { useApi } from '../../hooks.js'
 import { connectCourse } from '../../live.js'
 import { courseTextSizeProps } from '../../textSize.js'
 
@@ -21,14 +21,6 @@ export default function LiveTab() {
   useEffect(() => connectCourse(course.id, (msg) => {
     if (['poll_opened', 'poll_closed', 'poll_extended', 'results', 'results_hidden'].includes(msg.type)) reload()
   }), [course.id, reload])
-
-  const [removing, removeError] = useAction(async (poll) => {
-    await api.delete(`/polls/${poll.id}`)
-    const next = new URLSearchParams(params)
-    next.delete('question')
-    setParams(next, { replace: true })
-    reload()
-  })
 
   const nav = <PollBackLink course={course} />
   if (!staff) return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}><ErrorBox error={new Error('Only course instructors can present this poll.')} /></PollFrame>
@@ -58,14 +50,13 @@ export default function LiveTab() {
 
   // Step-through controls live in the rail, directly above the poll controls.
   const stepper = shown && <>
-    <button type="button" className="btn btn-sm" aria-label="Previous question" disabled={index <= 0 || starting || removing} onClick={() => select(set[index - 1])}><span className="chevron chevron-left" aria-hidden="true" />Prev</button>
-    <button type="button" className="btn btn-sm" aria-label="Next question" disabled={index >= set.length - 1 || starting || removing} onClick={() => select(set[index + 1])}>Next<span className="chevron chevron-right" aria-hidden="true" /></button>
+    <button type="button" className="btn btn-sm" aria-label="Previous question" disabled={index <= 0 || starting} onClick={() => select(set[index - 1])}><span className="chevron chevron-left" aria-hidden="true" />Prev</button>
+    <button type="button" className="btn btn-sm" aria-label="Next question" disabled={index >= set.length - 1 || starting} onClick={() => select(set[index + 1])}>Next<span className="chevron chevron-right" aria-hidden="true" /></button>
   </>
 
   return <PollFrame nav={nav} textSize={courseTextSizeProps(course)}>
-    <ErrorBox error={removeError} />
     {!shown ? <div className="card empty">No questions remain in this poll. <Link to={`/courses/${course.id}`}>Back to all polls</Link></div> : <>
-      <InstructorPoll key={shown.id} poll={shown} reloadPoll={reload} externalBusy={starting || removing} receivedAt={shown.countdownReceivedAt ?? polls.receivedAt} stepper={stepper}
+      <InstructorPoll key={shown.id} poll={shown} reloadPoll={reload} externalBusy={starting} receivedAt={shown.countdownReceivedAt ?? polls.receivedAt} stepper={stepper}
         setPoll={(updated) => setData((list) => list.map((p) => p.id === updated.id ? { ...updated, countdownReceivedAt: performance.now() } : p))} onOpen={openSelected} />
     </>}
   </PollFrame>
