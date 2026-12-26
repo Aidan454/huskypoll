@@ -8,6 +8,7 @@ import { answerText } from '../format.js'
 import { ErrorBox, Loading } from '../components/ui.jsx'
 import { useApi } from '../hooks.js'
 import { connectCourse } from '../live.js'
+import { usePageTitle } from '../title.js'
 
 function CodeForm({ initial = '' }) {
   const navigate = useNavigate()
@@ -164,5 +165,6 @@ function JoinedPoll({ code }) {
 
 export default function JoinPage() {
   const { code } = useParams()
+  usePageTitle('Join a poll')
   return <main className="page page-narrow">{code ? <JoinedPoll key={code} code={code} /> : <CodeForm />}</main>
 }

@@ -21,9 +21,11 @@ import CoursesPage from './pages/CoursesPage.jsx'
 import JoinPage from './pages/JoinPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import PollPage from './pages/PollPage.jsx'
+import { usePageTitle } from './title.js'
 import UsersPage from './pages/UsersPage.jsx'
 
 function NotFound() {
+  usePageTitle('Page not found')
   return (
     <main className="page">
       <h1>Page not found</h1>

@@ -10,12 +10,14 @@ import QuestionCard from '../components/QuestionBankCard.jsx'
 import BankTransfer from '../components/BankTransfer.jsx'
 import QuestionSearch from '../components/QuestionSearch.jsx'
 import { matchesQuestion } from '../components/questionSearch.js'
+import { usePageTitle } from '../title.js'
 
 export default function BankPage() {
   const { bankId } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
   const bank = useApi(`/banks/${bankId}`)
+  usePageTitle(bank.data?.name || 'Question bank')
   const courses = useApi('/courses')
   const [editing, setEditing] = useState(null) // null | 'new' | question
   const [editingBank, setEditingBank] = useState(false)

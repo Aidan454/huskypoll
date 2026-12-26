@@ -9,6 +9,7 @@ import { answerText } from '../format.js'
 import { useApi } from '../hooks.js'
 import { connectCourse } from '../live.js'
 import { courseTextSizeProps } from '../textSize.js'
+import { usePageTitle } from '../title.js'
 
 function StudentPoll({ poll, reloadPoll }) {
   const q = poll.question
@@ -69,6 +70,7 @@ export default function PollPage() {
   const { pollId } = useParams()
   const poll = useApi(`/polls/${pollId}`)
   const course = useApi(poll.data ? `/courses/${poll.data.course_id}` : null)
+  usePageTitle('Poll', course.data ? `${course.data.subject} ${course.data.catalog}` : null)
 
   if (poll.error) {
     return (
